@@ -334,6 +334,13 @@ tr:hover .action-cell{opacity:1}
 ::-webkit-scrollbar-track{background:var(--bg)}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
 ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+.uv-hint{font-size:.78rem;color:var(--muted);margin-bottom:1rem}
+.uv-bar{height:6px;background:var(--surface3);border-radius:4px;overflow:hidden;margin-top:.6rem}.uv-bar i{display:block;height:100%;background:var(--accent)}
+.uv-next{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:.6rem .9rem;margin-bottom:.8rem;font-size:.85rem}
+.uv-ctl{display:flex;gap:.5rem;margin-bottom:.8rem;flex-wrap:wrap}
+.uv-main{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.uv-done .list-item-title{opacity:.55}
+.uv-tag{font-size:.6rem;padding:.05rem .35rem;border:1px solid var(--accent2);color:var(--accent2);border-radius:4px;letter-spacing:.05em}
 </style>
 </head>
 <body style="">
@@ -367,6 +374,7 @@ tr:hover .action-cell{opacity:1}
     <button class="tab-btn" id="tab-calendar" onclick="switchTab('calendar')">📅 Calendar</button>
     <button class="tab-btn" id="tab-stats" onclick="switchTab('stats')">📊 Stats</button>
     <button class="tab-btn" id="tab-reviews" onclick="switchTab('reviews')">📝 Reviews</button>
+    <button class="tab-btn" id="tab-universes" onclick="switchTab('universes')">🌌 Universes</button>
   </div>
 
   <!-- WATCHLIST TAB -->
@@ -3168,6 +3176,8 @@ My Hero Academy</div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem" id="statsCharts"></div>
   </div>
 
+  <div id="page-universes" style="display:none"></div>
+
   <div id="page-reviews" style="display:none">
     <div style="display:flex;gap:.6rem;margin-bottom:1rem;flex-wrap:wrap;align-items:center">
       <input type="text" id="reviewsSearch" placeholder="Search reviews..." oninput="renderReviews()" style="flex:1;min-width:200px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.85rem;padding:.55rem .75rem;outline:none">
@@ -5488,7 +5498,7 @@ function showToast(msg,type) {
 
 
 // ── TABS ─────────────────────────────────────────────────────────────────────
-const PAGES = ['watchlist','lists','calendar','stats','reviews'];
+const PAGES = ['watchlist','lists','calendar','stats','reviews','universes'];
 let _currentTab = 'watchlist';
 
 function switchTab(tab) {
@@ -5501,6 +5511,7 @@ function switchTab(tab) {
   if (tab === 'stats') renderStats();
   if (tab === 'lists') renderLists();
   if (tab === 'reviews') renderReviews();
+  if (tab === 'universes') renderUniverses();
 }
 
 // ── LISTS ────────────────────────────────────────────────────────────────────
@@ -7710,4 +7721,183 @@ function closeLightbox(){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLightbox();});
 </script>
-<chatgpt-sidebar data-rendered="true" data-gpts-theme="light"></chatgpt-sidebar><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div></body></html>
+<chatgpt-sidebar data-rendered="true" data-gpts-theme="light"></chatgpt-sidebar><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><div id="vcaptions-subtitle-iframe" style="transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: none; position: fixed;"></div><script>
+// ── CINEMATIC UNIVERSES ──────────────────────────────────────────────────────
+// Line format: timeline | release | M(ovie)/T(V) | flags | title | note | match-key (optional, "name@year")
+// Flags: M=main anchor, A=alternate timeline, R=remake, U=upcoming
+const UNIVERSES = [
+{id:'sk',name:'Stephen King Universe',emoji:'👁️',blurb:'Connected canon only, in timeline order. Built from your Connections file plus documented cameos.',src:'Your files + checked links',data:`
+1908|—|T|MU|IT: Welcome to Derry S3|Planned, not released|
+1908|2025|T|M|IT: Welcome to Derry 1x03 (1908 scenes)|Split: part of 1x03 is set in 1908|IT: Welcome to Derry
+1935|—|T|MU|IT: Welcome to Derry S2|Renewed Aug 2026|
+1959|1986|M||Stand By Me|Castle Rock S1 references The Body|
+1960|2018|T|M|Castle Rock: Friday the 13th – The Attic|Short|
+1962|2025|T|M|IT: Welcome to Derry S1|Hallorann + Shawshank appear|IT: Welcome to Derry
+1966|1994|M|M|The Shawshank Redemption|Story spans 1946–1967|
+1975|2024|M|MR|'Salem's Lot|Remake of 1979 miniseries; Christine cameo|
+1978|1983|M|M|Christine|Cameos in 11.22.63, Dark Tower, IT Ch. 2|
+1979|1980|M|M|The Shining|Overlook in Dark Tower; Castle Rock; Doctor Sleep|
+1981|2018|T|M|Castle Rock: Friday the 13th – The Dog|Short|
+1983|1983|M||The Dead Zone|Castle Rock Strangler; shares Bannerman with Cujo|
+1984|1983|M||Cujo|Cameos in Cat's Eye + Dark Tower|
+1984|1985|M||Cat's Eye|Opens with Cujo + Christine|
+1984|2018|T|M|Castle Rock: Friday the 13th – Homecoming|Short|
+1988|2017|M|MR|IT|Remake of 1990 miniseries|IT@2017
+1991|1993|M||The Dark Half|Sheriff Pangborn (Castle Rock)|
+1991|1993|M||Needful Things|Pangborn + Gaunt referenced in Castle Rock|
+1994|1994|T|MA|The Stand|Own "Stand timeline"; Flagg in 11.22.63|The Stand@1994
+2016|2016|T|M|11.22.63|Christine's car, Flagg, Redrum|
+2016|2019|M|M|IT Chapter Two|Christine's plate|
+2017|2017|M|M|The Dark Tower|The nexus: Overlook, Shawshank poster, Christine|
+2018|2018|T|M|Castle Rock: Friday the 13th – The Guard|Short|
+2018|2018|T|M|Welcome to Castle Rock|Short|
+2018|2018|T|M|Castle Rock S1|Shawshank, Overlook, Torrance|Castle Rock
+2019|2019|M|M|Doctor Sleep|Director's Cut; Shining sequel|
+2019|2019|T|M|Castle Rock S2||Castle Rock
+2019|2019|M|R|Pet Sematary|Cujo reference; year approximate|Pet Sematary@2019
+2024|1990|M||Misery|Misery's Child in Dark Tower; placed post-2017|
+`},
+{id:'mcu',name:'Marvel Cinematic Universe',emoji:'🟥',blurb:'Films in Marvel\'s in-universe order, with main shows.',src:'From memory – verify',data:`
+1943|2011|M|M|Captain America: The First Avenger||
+1946|2015|T||Agent Carter||
+1995|2019|M|M|Captain Marvel||
+2010|2008|M|M|Iron Man||
+2010|2010|M|M|Iron Man 2||
+2011|2008|M|M|The Incredible Hulk||
+2011|2011|M|M|Thor||
+2012|2012|M|M|The Avengers||
+2013|2013|M|M|Thor: The Dark World||
+2013|2013|M|M|Iron Man 3||
+2014|2014|M|M|Captain America: The Winter Soldier||
+2014|2014|M|M|Guardians of the Galaxy||
+2014|2017|M|M|Guardians of the Galaxy Vol. 2||
+2015|2015|M|M|Avengers: Age of Ultron||
+2015|2015|M|M|Ant-Man||
+2016|2016|M|M|Captain America: Civil War||
+2016|2021|M|M|Black Widow||
+2016|2018|M|M|Black Panther||
+2016|2017|M|M|Spider-Man: Homecoming||
+2016|2016|M|M|Doctor Strange||
+2017|2017|M|M|Thor: Ragnarok||
+2018|2018|M|M|Ant-Man and the Wasp||
+2018|2018|M|M|Avengers: Infinity War||
+2018|2019|M|M|Avengers: Endgame||
+2023|2021|T||WandaVision||
+2023|2021|T||The Falcon and the Winter Soldier||
+2023|2021|T||Loki||
+2024|2021|M|M|Shang-Chi and the Legend of the Ten Rings||
+2024|2021|M|M|Eternals||
+2024|2021|M|M|Spider-Man: No Way Home||
+2024|2022|M|M|Doctor Strange in the Multiverse of Madness||
+2024|2022|M|M|Thor: Love and Thunder||
+2024|2022|M|M|Black Panther: Wakanda Forever||
+2025|2023|M|M|Ant-Man and the Wasp: Quantumania||
+2025|2023|M|M|Guardians of the Galaxy Vol. 3||
+2025|2023|M|M|The Marvels||
+`},
+{id:'sw',name:'Star Wars',emoji:'⚔️',blurb:'Canon films and shows in BBY/ABY order.',src:'From memory – verify',data:`
+132 BBY|2024|T||The Acolyte||
+32 BBY|1999|M|M|Star Wars: The Phantom Menace||
+22 BBY|2002|M|M|Star Wars: Attack of the Clones||
+22 BBY|2008|T||Star Wars: The Clone Wars||
+19 BBY|2005|M|M|Star Wars: Revenge of the Sith||
+19 BBY|2021|T||Star Wars: The Bad Batch||
+10 BBY|2018|M||Solo: A Star Wars Story||
+9 BBY|2022|T||Obi-Wan Kenobi||
+5 BBY|2022|T||Andor||
+5 BBY|2014|T||Star Wars Rebels||
+0 BBY|2016|M|M|Rogue One: A Star Wars Story||
+0 BBY|1977|M|M|Star Wars: A New Hope||
+3 ABY|1980|M|M|Star Wars: The Empire Strikes Back||
+4 ABY|1983|M|M|Star Wars: Return of the Jedi||
+9 ABY|2019|T||The Mandalorian||
+9 ABY|2021|T||The Book of Boba Fett||
+9 ABY|2023|T||Ahsoka||
+9 ABY|2024|T||Star Wars: Skeleton Crew||
+34 ABY|2015|M|M|Star Wars: The Force Awakens||
+34 ABY|2017|M|M|Star Wars: The Last Jedi||
+35 ABY|2019|M|M|Star Wars: The Rise of Skywalker||
+`},
+{id:'split',name:'Split Universe (Shyamalan)',emoji:'🧩',blurb:'The Unbreakable trilogy.',src:'From memory – verify',data:`
+2000|2000|M|M|Unbreakable||
+2016|2017|M|M|Split||
+2019|2019|M|M|Glass||
+`},
+{id:'dceu',name:'DC Extended Universe',emoji:'🦇',blurb:'The Snyderverse and spin-offs, in story order.',src:'From memory – verify',data:`
+1918|2017|M|M|Wonder Woman||
+1984|2020|M||Wonder Woman 1984||
+2013|2013|M|M|Man of Steel||
+2016|2016|M|M|Batman v Superman: Dawn of Justice||
+2016|2016|M||Suicide Squad||
+2017|2017|M|M|Justice League||
+2018|2018|M||Aquaman||
+2019|2019|M||Shazam!||
+2020|2020|M||Birds of Prey||
+2021|2021|M||The Suicide Squad||
+2021|2022|T||Peacemaker||
+2021|2021|M|M|Zack Snyder's Justice League||
+2022|2022|M||Black Adam||
+2023|2023|M||The Flash||
+2023|2023|M||Blue Beetle||
+2023|2023|M||Aquaman and the Lost Kingdom||
+`},
+{id:'dcu',name:'DC Universe (Gunn)',emoji:'🔵',blurb:'The rebooted DCU; check status in your watchlist.',src:'From memory – verify',data:`
+2024|2024|T|M|Creature Commandos||
+2025|2025|M|M|Superman||Superman@2025
+2025|2025|T||Peacemaker||Peacemaker@2025
+2026|2026|T||Lanterns||
+2026|2026|M||Supergirl||
+`},
+{id:'av',name:'Arrowverse',emoji:'🏹',blurb:'No separate timeline: air order is the viewing order; crossovers are the anchors.',src:'From memory – verify',data:`
+2012|2012|T|M|Arrow||
+2014|2014|T|M|The Flash||
+2015|2015|T||DC's Legends of Tomorrow||
+2015|2015|T||Supergirl||
+2017|2017|T||Black Lightning||
+2019|2019|T||Batwoman||
+2020|2020|T||Stargirl||
+`}];
+
+const UV_KEY='wl_universe_v1'; let UV_LOCAL={}; try{UV_LOCAL=JSON.parse(localStorage.getItem(UV_KEY)||'{}');}catch(e){}
+let uvState={id:null,sort:'t',unw:false,main:false};
+const uvNorm=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const uvTok=s=>new Set(uvNorm(s).split(' '));
+function uvParse(u){ if(u._items) return u._items; let n=0;
+  u._items=u.data.trim().split('\n').map(l=>{const p=l.split('|');const t=p[0],r=p[1],k=p[2],f=p[3]||'';
+    const m=t.match(/(\d+)\s*(BBY|ABY)?/); let sk=m?parseInt(m[1]):9999; if(m&&m[2]==='BBY') sk=-sk;
+    return {uid:u.id,n:n++,t,r,type:k,main:f.includes('M'),alt:f.includes('A'),rem:f.includes('R'),up:f.includes('U'),title:p[4],note:p[5]||'',key:p[6]||'',sk,rk:parseInt(r)||9999,id:u.id+'|'+p[4]};});
+  return u._items; }
+function uvFind(it){ const [nm,yr]=(it.key||it.title).split('@'); const n=uvNorm(nm);
+  let i=DATA.findIndex(e=>uvNorm(e.title)===n && (!yr||String(e.year)===yr)); if(i>=0) return i;
+  const a=uvTok(nm); if(a.size<3) return -1; const ry=parseInt(it.r)||0;
+  return DATA.findIndex(e=>{ if(ry&&Math.abs((parseInt(e.year)||0)-ry)>1) return false; const b=uvTok(e.title); if(b.size<3) return false;
+    const [s,l]=a.size<=b.size?[a,b]:[b,a]; return [...s].every(x=>l.has(x)); }); }
+function uvStat(it){ const i=uvFind(it); if(i>=0){const e=DATA[i]; return {i,w:!!e.watched,p:!!(e.watching||e.rewatching)};} return {i:-1,w:!!UV_LOCAL[it.id],p:false}; }
+function uvProgress(u){ const its=uvParse(u); const w=its.filter(it=>uvStat(it).w).length; return {w,t:its.length}; }
+function uvToggle(uid,idx){ const u=UNIVERSES.find(x=>x.id===uid); const it=uvParse(u)[idx]; const s=uvStat(it);
+  if(s.i>=0){ DATA[s.i].watched=!DATA[s.i].watched; saveLocal(); } else { if(UV_LOCAL[it.id]) delete UV_LOCAL[it.id]; else UV_LOCAL[it.id]=1; try{localStorage.setItem(UV_KEY,JSON.stringify(UV_LOCAL));}catch(e){} }
+  renderUniverses(); }
+function uvOpen(id){ uvState.id=id; renderUniverses(); }
+function uvAdd(title){ const q=document.getElementById('searchInput'); switchTab('watchlist'); q.value=title.replace(/ \(.*\)$/,''); q.dispatchEvent(new Event('input',{bubbles:true})); q.focus(); }
+function renderUniverses(){ const box=document.getElementById('page-universes'); if(!box) return;
+  if(!uvState.id){ box.innerHTML='<div class="uv-hint">Pick a universe to follow its timeline. Items already in your watchlist share watched status with it.</div><div class="lists-grid">'+UNIVERSES.map(u=>{const p=uvProgress(u);const pc=Math.round(p.w/p.t*100);
+      return `<div class="list-card" onclick="uvOpen('${u.id}')"><h3>${u.emoji} ${escHtml(u.name)}</h3><div class="list-meta">${p.w} / ${p.t} watched · ${escHtml(u.src)}</div><div class="uv-bar"><i style="width:${pc}%"></i></div><div class="list-meta" style="margin-top:.5rem">${escHtml(u.blurb)}</div></div>`;}).join('')+'</div>'; return; }
+  const u=UNIVERSES.find(x=>x.id===uvState.id); let its=uvParse(u).slice(); const p=uvProgress(u);
+  its.sort((a,b)=>uvState.sort==='t'?(a.sk-b.sk||a.n-b.n):(a.rk-b.rk||a.n-b.n));
+  const next=its.filter(it=>it.main||!its.some(x=>x.main)).find(it=>!uvStat(it).w);
+  if(uvState.unw) its=its.filter(it=>!uvStat(it).w); if(uvState.main) its=its.filter(it=>it.main);
+  const rows=its.map((it,k)=>{const s=uvStat(it); const e=s.i>=0?DATA[s.i]:null; const idx=it.n;
+    return `<div class="list-item-row uv-row${it.main?' uv-main':''}${s.w?' uv-done':''}"><div class="list-item-num">${k+1}</div>
+    ${e&&e.poster?`<img class="list-item-poster" src="https://image.tmdb.org/t/p/w92${e.poster}">`:'<div class="list-item-poster"></div>'}
+    <div class="list-item-info"><div class="list-item-title" ${e?`style="cursor:pointer" onclick="openEdit(${s.i})"`:''}>${it.type==='T'?'📺':'🎥'} ${escHtml(it.title)}</div>
+    <div class="list-item-meta"><b>${escHtml(it.t)}</b> · released ${escHtml(it.r)}${it.alt?' · <span class="uv-tag">ALT</span>':''}${it.rem?' · <span class="uv-tag">REMAKE</span>':''}${it.up?' · <span class="uv-tag">UPCOMING</span>':''}${s.p?' · <span class="uv-tag">WATCHING</span>':''}${it.note?' · '+escHtml(it.note):''}</div></div>
+    ${e?'':`<button class="btn btn-ghost btn-sm" onclick="uvAdd(${JSON.stringify(it.title).replace(/"/g,'&quot;')})" title="Search TMDB to add">＋</button>`}
+    <button class="btn ${s.w?'btn-primary':'btn-ghost'} btn-sm" onclick="uvToggle('${u.id}',${idx})">${s.w?'✓':'○'}</button></div>`;}).join('');
+  box.innerHTML=`<div class="list-view-header"><button class="btn btn-ghost" onclick="uvOpen(null)">← All universes</button><h2>${u.emoji} ${escHtml(u.name)}</h2><span class="list-meta" style="color:var(--muted);font-size:.75rem">${p.w} / ${p.t} watched · ${escHtml(u.src)}</span></div>
+  <div class="uv-bar" style="margin-bottom:.8rem"><i style="width:${Math.round(p.w/p.t*100)}%"></i></div>
+  ${next?`<div class="uv-next">▶ Next up: <b>${escHtml(next.title)}</b> <span style="color:var(--muted)">(${escHtml(next.t)})</span></div>`:'<div class="uv-next">🎉 Caught up on every main entry.</div>'}
+  <div class="uv-ctl"><button class="btn btn-ghost btn-sm" onclick="uvState.sort=uvState.sort==='t'?'r':'t';renderUniverses()">Order: ${uvState.sort==='t'?'Timeline':'Release'}</button>
+  <button class="btn ${uvState.unw?'btn-primary':'btn-ghost'} btn-sm" onclick="uvState.unw=!uvState.unw;renderUniverses()">Unwatched only</button>
+  <button class="btn ${uvState.main?'btn-primary':'btn-ghost'} btn-sm" onclick="uvState.main=!uvState.main;renderUniverses()">Main only</button></div>${rows||'<div class="uv-hint">Nothing to show.</div>'}`; }
+</script>
+</body></html>
