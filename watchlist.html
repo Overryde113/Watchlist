@@ -7764,14 +7764,14 @@ const UNIVERSES = [
 1992|1992|M||Pet Sematary Two|Approved|
 1994|1994|T|MA|The Stand|Own "Stand timeline"; Flagg in 11.22.63|The Stand@1994
 1999|1999|M||The Rage: Carrie 2|Approved|
-2000|2024|M|F|The Life of Chuck|Approved; Flanagan|
+2000|2024|M|MF|The Life of Chuck|Flanagan adaptation|
 2003|2022|M||Mr. Harrigan's Phone|Approved|
 2005|2023|M||The Boogeyman|Approved|
 2009|2017|T||Mr. Mercedes|Approved; Dark Tower smiley-face nod|
 2016|2016|T|M|11.22.63|Christine's car, Flagg, Redrum|
 2016|2019|M|M|IT Chapter Two|Christine's plate|
 2017|2017|M|M|The Dark Tower|The nexus: Overlook, Shawshank poster, Christine|
-2017|2017|M|F|Gerald's Game|Flanagan; year from your spreadsheet|
+2017|2017|M|MF|Gerald's Game|Flanagan adaptation; year from your spreadsheet|
 2018|2018|T|M|Castle Rock: Friday the 13th – The Guard|Short|
 2018|2018|T|M|Welcome to Castle Rock|Short|
 2018|2018|T|M|Castle Rock S1|Shawshank, Overlook, Torrance|Castle Rock
@@ -7782,9 +7782,9 @@ const UNIVERSES = [
 2024|2025|M||The Monkey|Approved|
 2025|2025|M|RA|The Running Man (2025)|Approved; alternate; remake of 1987|The Running Man@2025
 2025|2025|T||The Institute|Approved|
-2026|2026|T|RF|Carrie (2026 series)|Approved; Flanagan|Carrie@2026
-TBA|—|T|UF|The Dark Tower (Flanagan series)|In development at Prime Video|
-TBA|—|M|UF|The Mist (Flanagan film)|In development|
+2026|2026|T|RMF|Carrie (2026 series)|Flanagan confirmed ties to the Dark Tower universe|Carrie@2026
+TBA|—|T|UMF|The Dark Tower (Flanagan series)|In development at Prime Video|
+TBA|—|M|UMF|The Mist (Flanagan film)|In development; Flanagan is writing it|
 `},
 {id:'mcu',name:'Marvel Cinematic Universe',emoji:'🟥',blurb:'Films in Marvel\'s in-universe order, with main shows.',src:'From memory – verify',data:`
 1943|2011|M|M|Captain America: The First Avenger||
@@ -7899,7 +7899,12 @@ const uvNorm=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const uvTok=s=>new Set(uvNorm(s).split(' '));
 const uvSk=t=>{const m=String(t).match(/(\d+)\s*(BBY|ABY)?/);if(!m)return 9999;const n=parseInt(m[1]);return m[2]==='BBY'?-n:n;};
 function uvBase(u){return u._b||(u._b=(u.data||'').trim().split('\n').filter(Boolean).map(l=>{const p=l.split('|');return{id:u.id+'|'+p[4],t:p[0],r:p[1],type:p[2],fl:p[3]||'',title:p[4],note:p[5]||'',key:p[6]||''};}));}
-const uvItems=u=>UV.ed[u.id]||uvBase(u).map(x=>({...x}));
+function uvItems(u){const ed=UV.ed[u.id];if(!ed)return uvBase(u).map(x=>({...x}));
+  if(UNIVERSES.includes(u)){UV.seen=UV.seen||{};UV.mig=UV.mig||{};const b=uvBase(u);let ch=0;const sn=UV.seen[u.id]||(UV.seen[u.id]=b.map(x=>x.id));
+    b.forEach(x=>{if(!sn.includes(x.id)){ed.push({...x});sn.push(x.id);ch=1;}});
+    if(!UV.mig.f1){UV.mig.f1=1;ch=1;ed.forEach(x=>{const o=b.find(y=>y.id===x.id);if(o&&o.fl.includes('F')&&!x.fl.includes('M'))x.fl+='M';});}
+    if(ch)uvSave();}
+  return ed;}
 function uvOrdered(u){const a=uvItems(u).map((x,i)=>({...x,i}));
   if(uvS.mode==='t')a.sort((x,y)=>uvSk(x.t)-uvSk(y.t)||x.i-y.i);
   else if(uvS.mode==='r')a.sort((x,y)=>(parseInt(x.r)||9999)-(parseInt(y.r)||9999)||x.i-y.i);
