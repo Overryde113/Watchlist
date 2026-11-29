@@ -344,6 +344,18 @@ tr:hover .action-cell{opacity:1}
 .uv-row{display:flex;align-items:center;gap:.7rem;padding:.55rem .7rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);margin-top:.4rem}
 .uv-poster{width:46px;height:68px;object-fit:cover;border-radius:4px;background:var(--surface3);flex:none}
 .uv-panel{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:.5rem .7rem;border:1px dashed var(--border);border-radius:8px;margin-top:.25rem;background:var(--surface2,var(--surface))}
+.uv-tag{border-color:currentColor}
+.uv-t-ALT{color:#38bdf8;background:rgba(56,189,248,.12)}
+.uv-t-REMAKE{color:#fb923c;background:rgba(251,146,60,.12)}
+.uv-t-FLANAGAN{color:#c084fc;background:rgba(192,132,252,.12)}
+.uv-t-KING{color:#f87171;background:rgba(248,113,113,.12)}
+.uv-t-CLASSIC{color:#fbbf24;background:rgba(251,191,36,.12)}
+.uv-t-UPCOMING{color:#a78bfa;background:rgba(167,139,250,.12)}
+.uv-t-WATCHING{color:#facc15;background:rgba(250,204,21,.12)}
+.uv-t-REWATCHING{color:#4ade80;background:rgba(74,222,128,.12)}
+.uv-t-NOPLATFORM{color:#f97316;background:rgba(249,115,22,.12)}
+.uv-t-DUP{color:#94a3b8;background:rgba(148,163,184,.12)}
+.uv-row.dragging{opacity:.4}.uv-row.drag-over-top{border-top:2px solid var(--accent)}.uv-row.drag-over-bottom{border-bottom:2px solid var(--accent)}
 .uv-sep{width:1px;height:20px;background:var(--border);margin:0 .2rem}
 .uv-modal{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem}
 .uv-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.1rem;width:min(460px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:.6rem}
@@ -5727,7 +5739,7 @@ function addToListByIdx(idx) {
       people: [], find: false, unreleased: false, tmdbId: r.tmdbId,
       year: r.year, poster: r.poster || '', genres: [], mpaa: null
     });
-    saveLocal();
+    saveLocal(); wlEnrich([DATA[DATA.length-1]], true);
   }
   addToList(r.tmdbId);
 }
@@ -7701,6 +7713,7 @@ const EMBEDDED = [
   }
 
   render();
+  setTimeout(()=>{uvSyncWL(uvAll());wlSyncLists();},800);
 
   // Auto-check upcoming releases once per day (not on every reload, to avoid unnecessary TMDB calls)
   const _todayStr = new Date().toISOString().slice(0, 10);
@@ -7930,7 +7943,7 @@ let UV={st:{},ed:{},nu:[],ps:{}};
 try{UV=Object.assign(UV,JSON.parse(localStorage.getItem(UK)||'{}'));}catch(e){}
 try{const o=JSON.parse(localStorage.getItem('wl_universe_v1')||'{}');for(const k in o)if(!UV.st[k])UV.st[k]={watched:true};}catch(e){}
 const uvSave=()=>{try{localStorage.setItem(UK,JSON.stringify(UV));}catch(e){}};
-let uvS={id:null,mode:'t',unw:false,main:false,open:null};
+let uvS={id:null,mode:'t',unw:false,main:false,open:null,q:'',ty:'all'};
 const uvAll=()=>UNIVERSES.concat(UV.nu);
 const uvU=id=>uvAll().find(x=>x.id===id);
 const uvE=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -7962,9 +7975,9 @@ function uvProg(u){const a=uvItems(u);return{w:a.filter(it=>uvDone(uvStat(it).s)
 const ST=[['watching','🟡','Watching'],['watched','✅','Watched'],['rewatching','🟩','Rewatching'],['unreleased','🔜','Upcoming'],['find','🔍','No platform']];
 function uvSet(uid,id,k){const it=uvItems(uvU(uid)).find(x=>x.id===id);const r=uvStat(it);
   if(r.i>=0){DATA[r.i][k]=!DATA[r.i][k];saveLocal();}else{const s=UV.st[id]=UV.st[id]||{};s[k]=!s[k];uvSave();}renderUniverses();}
-function uvOpen(id){uvS.id=id;uvS.open=null;renderUniverses();}
+function uvOpen(id){uvS.id=id;uvS.open=null;if(id)uvSyncWL([uvU(id)]);renderUniverses();}
 function uvRow(id){uvS.open=uvS.open===id?null:id;renderUniverses();}
-function uvEnsure(u,arr){UV.ed[u.id]=arr||uvItems(u);uvSave();}
+function uvEnsure(u,arr){UV.ed[u.id]=arr||uvItems(u);uvSave();uvSyncWL([u]);}
 function uvMove(uid,id,d,vis){const u=uvU(uid);const map=Object.fromEntries(uvItems(u).map(x=>[x.id,x]));
   const arr=(uvS.mode==='m'?uvItems(u):uvOrdered(u)).map(x=>map[x.id]);
   const v=vis.split('||');const j=v.indexOf(id)+d;if(j<0||j>=v.length)return;
@@ -8023,7 +8036,7 @@ function uvPreview(uid,rows,fname){const exist=uid?new Set(uvItems(uvU(uid)).map
   window._uvRows=rows.map(r=>({...r,on:!exist.has(uvNorm(r.title)),dup:exist.has(uvNorm(r.title))}));
   const m=document.createElement('div');m.className='uv-modal';m.id='uv-modal';
   m.innerHTML=`<div class="uv-box uv-wide"><h3>Import from ${uvE(fname)}</h3><div class="uv-hint">${rows.length} lines parsed. Fix anything wrong, untick what you don't want. Duplicates start unticked.</div>
-  <div class="uv-scroll">${window._uvRows.map((r,i)=>`<div class="uv-prow"><input type="checkbox" ${r.on?'checked':''} onchange="_uvRows[${i}].on=this.checked"><input style="width:84px" value="${uvE(r.t)}" onchange="_uvRows[${i}].t=this.value" title="Timeline year"><input style="width:56px" value="${uvE(r.r)}" onchange="_uvRows[${i}].r=this.value" title="Release year"><select onchange="_uvRows[${i}].type=this.value"><option value="M" ${r.type==='M'?'selected':''}>🎥</option><option value="T" ${r.type==='T'?'selected':''}>📺</option></select><input style="flex:1;min-width:120px" value="${uvE(r.title)}" onchange="_uvRows[${i}].title=this.value">${r.dup?'<span class="uv-tag">DUP</span>':''}</div>`).join('')}</div>
+  <div class="uv-scroll">${window._uvRows.map((r,i)=>`<div class="uv-prow"><input type="checkbox" ${r.on?'checked':''} onchange="_uvRows[${i}].on=this.checked"><input style="width:84px" value="${uvE(r.t)}" onchange="_uvRows[${i}].t=this.value" title="Timeline year"><input style="width:56px" value="${uvE(r.r)}" onchange="_uvRows[${i}].r=this.value" title="Release year"><select onchange="_uvRows[${i}].type=this.value"><option value="M" ${r.type==='M'?'selected':''}>🎥</option><option value="T" ${r.type==='T'?'selected':''}>📺</option></select><input style="flex:1;min-width:120px" value="${uvE(r.title)}" onchange="_uvRows[${i}].title=this.value">${r.dup?'<span class="uv-tag uv-t-DUP">DUP</span>':''}</div>`).join('')}</div>
   <div class="uv-ctl"><select id="uvf-dest">${uvAll().map(u=>`<option value="${u.id}" ${u.id===uid?'selected':''}>${uvE(u.name)}</option>`).join('')}<option value="__new" ${uid?'':'selected'}>＋ New universe…</option></select>
   <button class="btn btn-primary btn-sm" onclick="uvDoImport()">Import</button><button class="btn btn-ghost btn-sm" onclick="uvClose()">Cancel</button></div></div>`;
   document.body.appendChild(m);}
@@ -8039,6 +8052,50 @@ async function uvPosters(list){if(uvBusy)return;uvBusy=true;try{for(const it of 
   let path='';try{const j=await(await fetch(`https://api.themoviedb.org/3/search/${it.type==='T'?'tv':'movie'}?api_key=${TMDB_KEY}&query=${encodeURIComponent(q)}`)).json();
     const ry=parseInt(it.r)||0;const res=(j.results||[]).filter(x=>x.poster_path);const b=res.find(x=>Math.abs(parseInt((x.release_date||x.first_air_date||'0').slice(0,4))-ry)<=1)||res[0];path=b?b.poster_path:'';}catch(e){break;}
   UV.ps[it.id]=path;if(path)document.querySelectorAll('img[data-pid="'+CSS.escape(it.id)+'"]').forEach(im=>{im.src='https://image.tmdb.org/t/p/w92'+path;});await new Promise(z=>setTimeout(z,70));}uvSave();}finally{uvBusy=false;}}
+
+let uvDrag=null,uvT=null;
+function uvDS(ev,id){uvDrag=id;ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',id);ev.currentTarget.classList.add('dragging');}
+function uvDO(ev){ev.preventDefault();const r=ev.currentTarget,b=r.getBoundingClientRect(),top=ev.clientY-b.top<b.height/2;r.classList.toggle('drag-over-top',top);r.classList.toggle('drag-over-bottom',!top);}
+function uvDL(ev){ev.currentTarget.classList.remove('drag-over-top','drag-over-bottom');}
+function uvDE(ev){document.querySelectorAll('.uv-row').forEach(r=>r.classList.remove('dragging','drag-over-top','drag-over-bottom'));uvDrag=null;}
+function uvDD(ev,tid){ev.preventDefault();const before=ev.currentTarget.classList.contains('drag-over-top');uvDE();const src=uvDrag||ev.dataTransfer.getData('text/plain');if(!src||src===tid)return;
+  const u=uvU(uvS.id);const map=Object.fromEntries(uvItems(u).map(x=>[x.id,x]));const arr=(uvS.mode==='m'?uvItems(u):uvOrdered(u)).map(x=>map[x.id]);
+  const s=arr.findIndex(x=>x.id===src);if(s<0)return;const[m]=arr.splice(s,1);let t=arr.findIndex(x=>x.id===tid);if(t<0)return;if(!before)t++;arr.splice(t,0,m);uvEnsure(u,arr);uvS.mode='m';renderUniverses();}
+function uvSearchIn(v){clearTimeout(uvT);const box=document.getElementById('uv-res');if(v.trim().length<2){box.style.display='none';return;}box.style.display='block';box.innerHTML='<div class="uv-hint" style="padding:.6rem">Searching...</div>';
+  uvT=setTimeout(async()=>{try{const[m,t]=await Promise.all(['movie','tv'].map(k=>fetch(`https://api.themoviedb.org/3/search/${k}?api_key=${TMDB_KEY}&query=${encodeURIComponent(v)}`).then(r=>r.json())));
+    window._uvRes=[...(m.results||[]).slice(0,5).map(x=>({title:x.title,year:(x.release_date||'').slice(0,4),poster:x.poster_path||'',type:'M'})),...(t.results||[]).slice(0,5).map(x=>({title:x.name,year:(x.first_air_date||'').slice(0,4),poster:x.poster_path||'',type:'T'}))];
+    box.innerHTML=window._uvRes.length?window._uvRes.map((r,i)=>`<div style="display:flex;align-items:center;gap:.6rem;padding:.4rem .7rem;cursor:pointer;font-size:.8rem" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''" onclick="uvAddRes(${i})">${r.poster?`<img src="https://image.tmdb.org/t/p/w92${r.poster}" style="width:22px;height:33px;object-fit:cover;border-radius:2px">`:'<div style="width:22px;height:33px"></div>'}<span style="flex:1">${uvE(r.title)}</span><span style="color:var(--muted)">${r.year} ${r.type==='M'?'🎥':'📺'}</span></div>`).join(''):'<div class="uv-hint" style="padding:.6rem">No results</div>';}catch(e){box.innerHTML='<div class="uv-hint" style="padding:.6rem">Search failed</div>';}},350);}
+function uvAddRes(i){const r=(window._uvRes||[])[i];if(!r)return;const t=prompt('Timeline year for "'+r.title+'" (blank = TBA):','');if(t===null)return;const u=uvU(uvS.id);const id=u.id+'|'+r.title+'|'+Date.now();
+  UV.ps[id]=r.poster;uvEnsure(u,uvItems(u).map(x=>({...x})).concat([{id,key:'',t:t.trim()||'TBA',r:r.year||'—',type:r.type,fl:'',title:r.title,note:''}]));showToast('"'+r.title+'" added','ok');renderUniverses();}
+
+// ── AUTO-ADD UNIVERSE + LIST ITEMS TO THE MAIN WATCHLIST ──
+let wlQ=[],wlRun=false;
+async function wlEnrich(list,fresh){wlQ.push(...list.map(e=>[e,fresh]));if(wlRun)return;wlRun=true;let n=0;
+  while(wlQ.length){const[e,fr]=wlQ.shift();try{const tt=e.type==='🎥'?'movie':'tv';let id=e.tmdbId;
+    if(!id){const q=e.title.replace(/[\u{1F000}-\u{1FFFF}\u{2000}-\u{27BF}\u200d\ufe0f\u20e3]/gu,'').trim();const j=await(await fetch(`https://api.themoviedb.org/3/search/${tt}?api_key=${TMDB_KEY}&query=${encodeURIComponent(q)}`)).json();
+      const res=j.results||[];const y=parseInt(e.year)||0;const nz=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const b=res.find(x=>nz(x.title||x.name)===nz(q)&&y&&Math.abs(parseInt((x.release_date||x.first_air_date||'0').slice(0,4))-y)<=1)||res.find(x=>nz(x.title||x.name)===nz(q))||res[0];
+      if(!b){await delay(300);continue;}id=b.id;e.tmdbId=id;await delay(300);}
+    const d=await(await fetch(`https://api.themoviedb.org/3/${tt}/${id}?api_key=${TMDB_KEY}&append_to_response=release_dates,content_ratings`)).json();
+    if(d.poster_path)e.poster=d.poster_path;const fy=(d.release_date||d.first_air_date||'').slice(0,4);if(fy)e.year=fy;
+    e.releaseDate=d.release_date||d.first_air_date||e.releaseDate||null;e.genres=(d.genres||[]).map(g=>g.name);
+    if(tt==='movie'){e.runtime=d.runtime||null;e.mpaa=d.release_dates?.results?.find(r=>r.iso_3166_1==='US')?.release_dates?.find(r=>r.certification)?.certification||null;}
+    else{e.endDate=d.last_air_date||null;e.seasons=d.number_of_seasons||null;e.episodes=d.number_of_episodes||null;e.mpaa=d.content_ratings?.results?.find(r=>r.iso_3166_1==='US')?.rating||null;}
+    if(fr&&e.releaseDate)e.unreleased=e.releaseDate>new Date().toISOString().slice(0,10);
+  }catch(err){}
+  if(++n%10===0){saveLocal();render();}await delay(300);}
+  saveLocal();render();wlRun=false;}
+function wlClean(t){return t.replace(/\s*\([^)]*\)/g,'').replace(/\s+S\d+\b.*$/i,'').replace(/\s+\d+x\d+.*$/,'').trim()||t;}
+function uvSyncWL(us){if(!DATA.length)return;const added=[];
+  us.forEach(u=>uvItems(u).forEach(it=>{if(uvFind(it)>=0)return;const clean=wlClean(it.title),n=uvNorm(clean),yr=parseInt(it.r)||0;
+    if(DATA.some(e=>uvNorm(e.title)===n&&((yr&&Math.abs((parseInt(e.year)||0)-yr)<=1)||(it.type==='T'&&e.type==='📺'))))return;
+    const s=UV.st[it.id]||{};const e={type:it.type==='T'?'📺':'🎥',title:clean,platform:'',watching:!!s.watching,rewatching:!!s.rewatching,watched:!!(s.watched||s.rewatching),people:[],find:!!s.find,unreleased:!!(s.unreleased||it.fl.includes('U')||!yr),tmdbId:null,year:yr?String(yr):'',poster:UV.ps[it.id]||'',genres:[],mpaa:null};
+    DATA.push(e);added.push(e);delete UV.st[it.id];}));
+  if(added.length){uvSave();saveLocal();render();wlEnrich(added,true);showToast(added.length+' universe title'+(added.length>1?'s':'')+' added to your watchlist','ok');}}
+async function wlSyncLists(){const miss=[];LISTS.forEach(l=>(l.items||[]).forEach(id=>{if(!DATA.some(d=>d.tmdbId===id||d.title===id)&&typeof id==='number'&&!miss.includes(id))miss.push(id);}));
+  const added=[];for(const id of miss){for(const tt of['movie','tv']){try{const r=await fetch(`https://api.themoviedb.org/3/${tt}/${id}?api_key=${TMDB_KEY}`);if(!r.ok)continue;const d=await r.json();
+    const e={type:tt==='movie'?'🎥':'📺',title:d.title||d.name,platform:'',watching:false,rewatching:false,people:[],find:false,unreleased:false,tmdbId:id,year:(d.release_date||d.first_air_date||'').slice(0,4),poster:d.poster_path||'',genres:[],mpaa:null};DATA.push(e);added.push(e);break;}catch(err){}await delay(200);}}
+  if(added.length){saveLocal();render();wlEnrich(added,true);showToast(added.length+' list title'+(added.length>1?'s':'')+' added to your watchlist','ok');}}
 function uvAddWL(t){const q=document.getElementById('searchInput');switchTab('watchlist');q.value=t.replace(/\s*\(.*\)$/,'');q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();}
 // ── render ──
 function renderUniverses(){const box=document.getElementById('page-universes');if(!box)return;
@@ -8049,13 +8106,14 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
   const u=uvU(uvS.id);const p=uvProg(u);let its=uvOrdered(u);
   const nx=uvItems(u).map((x,i)=>({...x,i})).sort((a,b)=>uvSk(a.t)-uvSk(b.t)||a.i-b.i);const hasM=nx.some(x=>x.fl.includes('M'));
   const next=nx.filter(x=>!hasM||x.fl.includes('M')).find(x=>!uvDone(uvStat(x).s));
-  if(uvS.unw)its=its.filter(x=>!uvDone(uvStat(x).s));if(uvS.main)its=its.filter(x=>x.fl.includes('M'));
+  if(uvS.unw)its=its.filter(x=>!uvDone(uvStat(x).s));if(uvS.main)its=its.filter(x=>x.fl.includes('M'));if(uvS.q){const q=uvS.q.toLowerCase();its=its.filter(x=>(x.title+' '+x.note+' '+x.t).toLowerCase().includes(q));}if(uvS.ty!=='all')its=its.filter(x=>x.type===uvS.ty);
   const vis=its.map(x=>x.id).join('||');const ML={t:'Timeline',r:'Release',m:'Manual'};
   const rows=its.map((it,k)=>{const r=uvStat(it),s=r.s,e=r.i>=0?DATA[r.i]:null;const ps=(e&&e.poster)||UV.ps[it.id]||'';const done=uvDone(s);const idq=uvE(it.id).replace(/'/g,"\\'");
-    const tag=x=>` · <span class="uv-tag">${x}</span>`;
-    return`<div class="uv-row${it.fl.includes('M')?' uv-main':''}${done?' uv-done':''}"><div class="list-item-num">${k+1}</div><img class="uv-poster" data-pid="${uvE(it.id)}" ${ps?`src="https://image.tmdb.org/t/p/w92${ps}"`:''} onerror="this.removeAttribute('src')" alt="">
+    const tag=x=>` · <span class="uv-tag uv-t-${x.replace(/ /g,'')}">${x}</span>`;
+    const extra=e?`<div style="display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin-top:.25rem">${e.rating?renderStars(e.rating):''}${(e.platform||'').split(',').map(p=>p.trim()).filter(Boolean).map(p=>`<span class="platform-badge ${getPlatClass(p)}">${uvE(p)}</span>`).join('')}${(e.people||[]).map(p=>`<span class="person-tag">${uvE(p)}</span>`).join('')}</div>`:'';
+    return`<div class="uv-row${it.fl.includes('M')?' uv-main':''}${done?' uv-done':''}" draggable="true" ondragstart="uvDS(event,'${idq}')" ondragover="uvDO(event)" ondragleave="uvDL(event)" ondrop="uvDD(event,'${idq}')" ondragend="uvDE(event)"><span class="drag-handle" title="Drag to reorder">⠿</span><div class="list-item-num">${k+1}</div><img class="uv-poster" style="cursor:zoom-in" data-pid="${uvE(it.id)}" ${ps?`src="https://image.tmdb.org/t/p/w92${ps}"`:''} onclick="if(this.src)openLightbox(this.src,this.dataset.pid.split('|')[1]||'')" onerror="this.removeAttribute('src')" alt="">
     <div class="list-item-info"><div class="list-item-title" ${e?`style="cursor:pointer" onclick="openEdit(${r.i})"`:''}>${it.type==='T'?'📺':'🎥'} ${uvE(it.title)}</div>
-    <div class="list-item-meta"><b>${uvE(it.t)}</b> · released ${uvE(it.r)}${it.fl.includes('A')?tag('ALT'):''}${it.fl.includes('R')?tag('REMAKE'):''}${it.fl.includes('F')?tag('FLANAGAN'):''}${it.fl.includes('K')?tag('KING'):''}${it.fl.includes('C')?tag('CLASSIC'):''}${(it.fl.includes('U')||s.unreleased)?tag('UPCOMING'):''}${s.watching?tag('WATCHING'):''}${s.rewatching?tag('REWATCHING'):''}${s.find?tag('NO PLATFORM'):''}${it.note?' · '+uvE(it.note):''}</div></div>
+    <div class="list-item-meta"><b>${uvE(it.t)}</b> · released ${uvE(it.r)}${it.fl.includes('A')?tag('ALT'):''}${it.fl.includes('R')?tag('REMAKE'):''}${it.fl.includes('F')?tag('FLANAGAN'):''}${it.fl.includes('K')?tag('KING'):''}${it.fl.includes('C')?tag('CLASSIC'):''}${(it.fl.includes('U')||s.unreleased)?tag('UPCOMING'):''}${s.watching?tag('WATCHING'):''}${s.rewatching?tag('REWATCHING'):''}${s.find?tag('NO PLATFORM'):''}${it.note?' · '+uvE(it.note):''}</div>${extra}</div>
     <button class="btn ${done?'btn-primary':'btn-ghost'} btn-sm" onclick="uvSet('${u.id}','${idq}','watched')">${done?'✓':'○'}</button><button class="btn btn-ghost btn-sm" onclick="uvRow('${idq}')">⋯</button></div>
     ${uvS.open===it.id?`<div class="uv-panel">${ST.map(([k2,ic,lb])=>`<button class="btn ${s[k2]?'btn-primary':'btn-ghost'} btn-sm" onclick="uvSet('${u.id}','${idq}','${k2}')">${ic} ${lb}</button>`).join('')}<span class="uv-sep"></span>
     <button class="btn btn-ghost btn-sm" onclick="uvMove('${u.id}','${idq}',-1,'${vis.replace(/'/g,"\\'")}')">▲</button><button class="btn btn-ghost btn-sm" onclick="uvMove('${u.id}','${idq}',1,'${vis.replace(/'/g,"\\'")}')">▼</button>
@@ -8065,6 +8123,9 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
   ${next?`<div class="uv-next">▶ Next up: <b>${uvE(next.title)}</b> <span style="color:var(--muted)">(${uvE(next.t)})</span></div>`:p.t?'<div class="uv-next">🎉 Caught up on every main entry.</div>':''}
   <div class="uv-ctl"><button class="btn btn-ghost btn-sm" onclick="uvS.mode=uvS.mode==='t'?'r':uvS.mode==='r'?'m':'t';renderUniverses()">Order: ${ML[uvS.mode]}</button>
   <button class="btn ${uvS.unw?'btn-primary':'btn-ghost'} btn-sm" onclick="uvS.unw=!uvS.unw;renderUniverses()">Unwatched only</button><button class="btn ${uvS.main?'btn-primary':'btn-ghost'} btn-sm" onclick="uvS.main=!uvS.main;renderUniverses()">Main only</button>
+  <button class="btn ${uvS.ty==='all'?'btn-ghost':'btn-primary'} btn-sm" onclick="uvS.ty=uvS.ty==='all'?'M':uvS.ty==='M'?'T':'all';renderUniverses()">${uvS.ty==='all'?'All types':uvS.ty==='M'?'🎥 Movies':'📺 Shows'}</button>
+  <input id="uv-q" value="${uvE(uvS.q)}" placeholder="Search this universe..." oninput="uvS.q=this.value;renderUniverses();const i=document.getElementById('uv-q');i.focus();i.setSelectionRange(i.value.length,i.value.length)" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.8rem;padding:.3rem .6rem;min-width:170px">
+  <span style="position:relative;display:inline-block"><input placeholder="Search TMDB to add..." oninput="uvSearchIn(this.value)" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.8rem;padding:.3rem .6rem;min-width:190px"><div id="uv-res" style="display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:50;min-width:300px;max-height:300px;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5)"></div></span>
   <button class="btn btn-ghost btn-sm" onclick="uvForm('${u.id}',null)">＋ Add</button><button class="btn btn-ghost btn-sm" onclick="uvPick('${u.id}')">⬆ Import file</button>
   ${UV.ed[u.id]&&!u.id.startsWith('u')?`<button class="btn btn-ghost btn-sm" onclick="uvReset('${u.id}')">↺ Reset</button>`:''}${u.id.startsWith('u')?`<button class="btn btn-ghost btn-sm" onclick="uvDel('${u.id}')">🗑 Delete universe</button>`:''}</div>${rows||'<div class="uv-hint">Nothing here yet. Use ＋ Add or ⬆ Import file.</div>'}`;
   uvPosters(its);}
