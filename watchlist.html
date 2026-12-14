@@ -364,6 +364,7 @@ tr:hover .action-cell{opacity:1}
 .uv-box label input[type=checkbox]{width:auto;display:inline}.uv-two{display:flex;gap:.6rem;flex-wrap:wrap}.uv-two label{flex:1;min-width:110px}
 .uv-scroll{overflow:auto;max-height:50vh;display:flex;flex-direction:column;gap:.3rem}.uv-prow{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap}
 </style>
+<script>function wlP(p,w){return /^https?:/.test(p||'')?p:'https://image.tmdb.org/t/p/'+w+p;}</script>
 </head>
 <body style="">
 
@@ -3701,7 +3702,7 @@ function render() {
       const people = e.people.length ? e.people.map(p=>`<span class="person-tag">${p}</span>`).join('') : '';
       const syncIcon = e.simklId ? `<span class="icon-btn synced" title="Synced to Simkl">⚡</span>` : '';
       const posterEl = e.poster
-        ? `<img class="row-poster" src="https://image.tmdb.org/t/p/w92${e.poster}" loading="lazy" alt="" data-src="https://image.tmdb.org/t/p/w500${e.poster}" data-title="${escHtml(e.title)}" onclick="openLightbox(this.dataset.src,this.dataset.title)" style="cursor:pointer">`
+        ? `<img class="row-poster" src="${wlP(e.poster,'w92')}" loading="lazy" alt="" data-src="${wlP(e.poster,'w500')}" data-title="${escHtml(e.title)}" onclick="openLightbox(this.dataset.src,this.dataset.title)" style="cursor:pointer">`
         : `<div class="row-poster-placeholder" style="color:var(--muted)">▪</div>`;
       const ratingEl = renderStars(e.rating);
       const chk = _selectMode ? `<input type="checkbox" class="row-select-chk" data-idx="${gi}" onchange="onRowCheck()" style="cursor:pointer;accent-color:var(--accent);width:14px;height:14px">` : '';
@@ -4105,7 +4106,7 @@ async function runTmdbSearch(q) {
     window._tmdbSearchResults = results.slice(0,8);
     el.innerHTML = window._tmdbSearchResults.map((r, idx) => {
       const posterSrc = r.poster
-        ? `https://image.tmdb.org/t/p/w92${r.poster}`
+        ? `${wlP(r.poster,'w92')}`
         : null;
       const typeIcon = r.mediaType === 'movie' ? '🎥' : '📺';
       return `<div class="search-result-item" onclick="selectSearchResult(${idx})">
@@ -4442,7 +4443,7 @@ async function doMetaTmdbSearch(q) {
       const isMovie = (r.media_type || type) === 'movie';
       const title = r.title || r.name || '';
       const year = (r.release_date || r.first_air_date || '').substring(0, 4);
-      const poster = r.poster_path ? `https://image.tmdb.org/t/p/w92${r.poster_path}` : '';
+      const poster = r.poster_path ? `${wlP(r.poster_path,'w92')}` : '';
       const typeIcon = isMovie ? '🎥' : '📺';
       return `<div onclick="applyMetaTmdbResult(${r.id},'${isMovie?'movie':'tv'}')" style="display:flex;gap:.65rem;padding:.6rem .9rem;cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s;align-items:center" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">
         ${poster ? `<img src="${poster}" style="width:30px;height:45px;object-fit:cover;border-radius:3px;flex-shrink:0;background:var(--surface3)">` : `<div style="width:30px;height:45px;border-radius:3px;background:var(--surface3);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.9rem">${typeIcon}</div>`}
@@ -5559,7 +5560,7 @@ function renderLists() {
   grid.innerHTML = LISTS.map((list, i) => {
     const previews = (list.items||[]).slice(0,4).map(id => {
       const e = DATA.find(d => d.tmdbId === id || d.title === id);
-      return e?.poster ? `<img src="https://image.tmdb.org/t/p/w92${e.poster}" style="width:28px;height:42px;object-fit:cover;border-radius:3px">` : '';
+      return e?.poster ? `<img src="${wlP(e.poster,'w92')}" style="width:28px;height:42px;object-fit:cover;border-radius:3px">` : '';
     }).join('');
     return `<div class="list-card" onclick="openList(${i})">
       <h3>${escHtml(list.name)}</h3>
@@ -5601,7 +5602,7 @@ function renderListItems() {
   wrap.innerHTML = list.items.map((id, i) => {
     const e = DATA.find(d => d.tmdbId === id || d.title === id);
     if (!e) return '';
-    const poster = e.poster ? `<img class="list-item-poster" src="https://image.tmdb.org/t/p/w92${e.poster}">` : `<div class="list-item-poster"></div>`;
+    const poster = e.poster ? `<img class="list-item-poster" src="${wlP(e.poster,'w92')}">` : `<div class="list-item-poster"></div>`;
     return `<div class="list-item-row" draggable="true" data-idx="${i}"
         ondragstart="listDragStart(event,${i})"
         ondragover="listDragOver(event,${i})"
@@ -5715,7 +5716,7 @@ async function searchListAdd(q) {
     window._listSearchMatches = results;
     res.innerHTML = results.map((r, idx) => {
       const posterEl = r.poster
-        ? `<img src="https://image.tmdb.org/t/p/w92${r.poster}" style="width:22px;height:33px;object-fit:cover;border-radius:2px;flex-shrink:0">`
+        ? `<img src="${wlP(r.poster,'w92')}" style="width:22px;height:33px;object-fit:cover;border-radius:2px;flex-shrink:0">`
         : `<div style="width:22px;height:33px;background:var(--surface3);border-radius:2px;flex-shrink:0"></div>`;
       const badge = r.inData ? `<span style="font-size:.62rem;color:var(--accent);margin-left:.3rem">✓ in list</span>` : '';
       return `<div style="display:flex;align-items:center;gap:.6rem;padding:.5rem .8rem;cursor:pointer;transition:background .1s;font-size:.82rem" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''" onclick="addToListByIdx(${idx})">
@@ -5798,7 +5799,7 @@ function renderReviews() {
 
   wrap.innerHTML = reviewed.map(e => {
     const idx = DATA.indexOf(e);
-    const poster = e.poster ? `<img src="https://image.tmdb.org/t/p/w154${e.poster}" style="width:70px;height:105px;object-fit:cover;border-radius:6px;flex-shrink:0;background:var(--surface3)">` : `<div style="width:70px;height:105px;border-radius:6px;flex-shrink:0;background:var(--surface3)"></div>`;
+    const poster = e.poster ? `<img src="${wlP(e.poster,'w154')}" style="width:70px;height:105px;object-fit:cover;border-radius:6px;flex-shrink:0;background:var(--surface3)">` : `<div style="width:70px;height:105px;border-radius:6px;flex-shrink:0;background:var(--surface3)"></div>`;
     const metaBits = [e.year, e.type].filter(Boolean).join(' · ');
     return `<div style="display:flex;gap:1rem;padding:1.1rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:.9rem">
       ${poster}
@@ -5976,8 +5977,8 @@ function renderCalGrid() {
       <div class="cal-day-num">${d}${count>0?` <span style="color:var(--muted);font-size:.58rem;font-weight:400">${count}</span>`:''}</div>
       ${items.map(r => {
         const idx = r._idx;
-        const posterFull = r.poster ? `https://image.tmdb.org/t/p/w500${r.poster}` : '';
-        const posterThumb = r.poster ? `https://image.tmdb.org/t/p/w92${r.poster}` : '';
+        const posterFull = r.poster ? `${wlP(r.poster,'w500')}` : '';
+        const posterThumb = r.poster ? `${wlP(r.poster,'w92')}` : '';
         const imgEl = r.poster
           ? `<img class="cal-poster-zoom" src="${posterThumb}" loading="lazy" data-src="${posterFull}" data-title="${escHtml(r.title)}" onclick="event.stopPropagation();openLightbox(this.dataset.src,this.dataset.title)">`
           : `<span style="font-size:.75rem;line-height:30px">${r.type||'🎬'}</span>`;
@@ -6169,7 +6170,7 @@ function openCalDetail(idx) {
   const r = (window._calReleases || [])[idx];
   if (!r) return;
   const inWatchlist = DATA.some(e => e.tmdbId === r.id || e.title.toLowerCase() === (r.title||'').toLowerCase());
-  const poster = r.poster ? `https://image.tmdb.org/t/p/w342${r.poster}` : '';
+  const poster = r.poster ? `${wlP(r.poster,'w342')}` : '';
   const tmdbUrl = r.id ? `https://www.themoviedb.org/${r.type==='🎥'?'movie':'tv'}/${r.id}` : '';
 
   const existing = document.getElementById('calDetailModal');
@@ -6187,7 +6188,7 @@ function openCalDetail(idx) {
       </div>
       <div class="cal-detail-body">
         ${poster
-          ? `<img class="cal-detail-poster" src="${poster}" alt="${escHtml(r.title||'')}" style="cursor:zoom-in" data-src="https://image.tmdb.org/t/p/w780${r.poster}" data-title="${escHtml(r.title||'')}" onclick="openLightbox(this.dataset.src,this.dataset.title)">`
+          ? `<img class="cal-detail-poster" src="${poster}" alt="${escHtml(r.title||'')}" style="cursor:zoom-in" data-src="${wlP(r.poster,'w780')}" data-title="${escHtml(r.title||'')}" onclick="openLightbox(this.dataset.src,this.dataset.title)">`
           : `<div class="cal-detail-poster" style="display:flex;align-items:center;justify-content:center;font-size:2rem">${r.type||'🎬'}</div>`}
         <div class="cal-detail-info" id="calDetailInfo">
           <div style="color:var(--muted);font-size:.72rem">Loading details...</div>
@@ -8064,7 +8065,7 @@ function uvDD(ev,tid){ev.preventDefault();const before=ev.currentTarget.classLis
 function uvSearchIn(v){clearTimeout(uvT);const box=document.getElementById('uv-res');if(v.trim().length<2){box.style.display='none';return;}box.style.display='block';box.innerHTML='<div class="uv-hint" style="padding:.6rem">Searching...</div>';
   uvT=setTimeout(async()=>{try{const[m,t]=await Promise.all(['movie','tv'].map(k=>fetch(`https://api.themoviedb.org/3/search/${k}?api_key=${TMDB_KEY}&query=${encodeURIComponent(v)}`).then(r=>r.json())));
     window._uvRes=[...(m.results||[]).slice(0,5).map(x=>({title:x.title,year:(x.release_date||'').slice(0,4),poster:x.poster_path||'',type:'M'})),...(t.results||[]).slice(0,5).map(x=>({title:x.name,year:(x.first_air_date||'').slice(0,4),poster:x.poster_path||'',type:'T'}))];
-    box.innerHTML=window._uvRes.length?window._uvRes.map((r,i)=>`<div style="display:flex;align-items:center;gap:.6rem;padding:.4rem .7rem;cursor:pointer;font-size:.8rem" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''" onclick="uvAddRes(${i})">${r.poster?`<img src="https://image.tmdb.org/t/p/w92${r.poster}" style="width:22px;height:33px;object-fit:cover;border-radius:2px">`:'<div style="width:22px;height:33px"></div>'}<span style="flex:1">${uvE(r.title)}</span><span style="color:var(--muted)">${r.year} ${r.type==='M'?'🎥':'📺'}</span></div>`).join(''):'<div class="uv-hint" style="padding:.6rem">No results</div>';}catch(e){box.innerHTML='<div class="uv-hint" style="padding:.6rem">Search failed</div>';}},350);}
+    box.innerHTML=window._uvRes.length?window._uvRes.map((r,i)=>`<div style="display:flex;align-items:center;gap:.6rem;padding:.4rem .7rem;cursor:pointer;font-size:.8rem" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''" onclick="uvAddRes(${i})">${r.poster?`<img src="${wlP(r.poster,'w92')}" style="width:22px;height:33px;object-fit:cover;border-radius:2px">`:'<div style="width:22px;height:33px"></div>'}<span style="flex:1">${uvE(r.title)}</span><span style="color:var(--muted)">${r.year} ${r.type==='M'?'🎥':'📺'}</span></div>`).join(''):'<div class="uv-hint" style="padding:.6rem">No results</div>';}catch(e){box.innerHTML='<div class="uv-hint" style="padding:.6rem">Search failed</div>';}},350);}
 function uvAddRes(i){const r=(window._uvRes||[])[i];if(!r)return;const t=prompt('Timeline year for "'+r.title+'" (blank = TBA):','');if(t===null)return;const u=uvU(uvS.id);const id=u.id+'|'+r.title+'|'+Date.now();
   UV.ps[id]=r.poster;uvEnsure(u,uvItems(u).map(x=>({...x})).concat([{id,key:'',t:t.trim()||'TBA',r:r.year||'—',type:r.type,fl:'',title:r.title,note:''}]));showToast('"'+r.title+'" added','ok');renderUniverses();}
 
@@ -8111,7 +8112,7 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
   const rows=its.map((it,k)=>{const r=uvStat(it),s=r.s,e=r.i>=0?DATA[r.i]:null;const ps=(e&&e.poster)||UV.ps[it.id]||'';const done=uvDone(s);const idq=uvE(it.id).replace(/'/g,"\\'");
     const tag=x=>` · <span class="uv-tag uv-t-${x.replace(/ /g,'')}">${x}</span>`;
     const extra=e?`<div style="display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin-top:.25rem">${e.rating?renderStars(e.rating):''}${(e.platform||'').split(',').map(p=>p.trim()).filter(Boolean).map(p=>`<span class="platform-badge ${getPlatClass(p)}">${uvE(p)}</span>`).join('')}${(e.people||[]).map(p=>`<span class="person-tag">${uvE(p)}</span>`).join('')}</div>`:'';
-    return`<div class="uv-row${it.fl.includes('M')?' uv-main':''}${done?' uv-done':''}" draggable="true" ondragstart="uvDS(event,'${idq}')" ondragover="uvDO(event)" ondragleave="uvDL(event)" ondrop="uvDD(event,'${idq}')" ondragend="uvDE(event)"><span class="drag-handle" title="Drag to reorder">⠿</span><div class="list-item-num">${k+1}</div><img class="uv-poster" style="cursor:zoom-in" data-pid="${uvE(it.id)}" ${ps?`src="https://image.tmdb.org/t/p/w92${ps}"`:''} onclick="if(this.src)openLightbox(this.src,this.dataset.pid.split('|')[1]||'')" onerror="this.removeAttribute('src')" alt="">
+    return`<div class="uv-row${it.fl.includes('M')?' uv-main':''}${done?' uv-done':''}" draggable="true" ondragstart="uvDS(event,'${idq}')" ondragover="uvDO(event)" ondragleave="uvDL(event)" ondrop="uvDD(event,'${idq}')" ondragend="uvDE(event)"><span class="drag-handle" title="Drag to reorder">⠿</span><div class="list-item-num">${k+1}</div><img class="uv-poster" style="cursor:zoom-in" data-pid="${uvE(it.id)}" ${ps?`src="${wlP(ps,'w92')}"`:''} onclick="if(this.src)openLightbox(this.src,this.dataset.pid.split('|')[1]||'')" onerror="this.removeAttribute('src')" alt="">
     <div class="list-item-info"><div class="list-item-title" ${e?`style="cursor:pointer" onclick="openEdit(${r.i})"`:''}>${it.type==='T'?'📺':'🎥'} ${uvE(it.title)}</div>
     <div class="list-item-meta"><b>${uvE(it.t)}</b> · released ${uvE(it.r)}${it.fl.includes('A')?tag('ALT'):''}${it.fl.includes('R')?tag('REMAKE'):''}${it.fl.includes('F')?tag('FLANAGAN'):''}${it.fl.includes('K')?tag('KING'):''}${it.fl.includes('C')?tag('CLASSIC'):''}${(it.fl.includes('U')||s.unreleased)?tag('UPCOMING'):''}${s.watching?tag('WATCHING'):''}${s.rewatching?tag('REWATCHING'):''}${s.find?tag('NO PLATFORM'):''}${it.note?' · '+uvE(it.note):''}</div>${extra}</div>
     <button class="btn ${done?'btn-primary':'btn-ghost'} btn-sm" onclick="uvSet('${u.id}','${idq}','watched')">${done?'✓':'○'}</button><button class="btn btn-ghost btn-sm" onclick="uvRow('${idq}')">⋯</button></div>
@@ -8129,5 +8130,432 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
   <button class="btn btn-ghost btn-sm" onclick="uvForm('${u.id}',null)">＋ Add</button><button class="btn btn-ghost btn-sm" onclick="uvPick('${u.id}')">⬆ Import file</button>
   ${UV.ed[u.id]&&!u.id.startsWith('u')?`<button class="btn btn-ghost btn-sm" onclick="uvReset('${u.id}')">↺ Reset</button>`:''}${u.id.startsWith('u')?`<button class="btn btn-ghost btn-sm" onclick="uvDel('${u.id}')">🗑 Delete universe</button>`:''}</div>${rows||'<div class="uv-hint">Nothing here yet. Use ＋ Add or ⬆ Import file.</div>'}`;
   uvPosters(its);}
+</script>
+<script>
+/* ===== Music Stats parity: update banner, Notes field, duplicate guard on manual add,
+        Wrapped (year-in-review) tab, multi-source poster fallback (AniList / TVmaze) ===== */
+(function () {
+  const nk = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  // 1) "New version available" banner (polls this page's ETag / Last-Modified)
+  let base = null;
+  async function sig() { try { const r = await fetch(location.pathname, {method: 'HEAD', cache: 'no-store'}); return r.headers.get('etag') || r.headers.get('last-modified') || r.headers.get('content-length'); } catch (e) { return null; } }
+  async function chk() {
+    const s = await sig(); if (!s) return;
+    if (base === null) { base = s; return; }
+    if (s !== base && !document.getElementById('updBanner')) {
+      const d = document.createElement('div'); d.id = 'updBanner'; d.textContent = '🔄 New version available — click to reload';
+      d.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--accent);color:var(--accent);padding:8px 16px;border-radius:8px;cursor:pointer;z-index:99999;font-size:.8rem';
+      d.onclick = () => location.reload(); document.body.appendChild(d);
+    }
+  }
+  chk(); setInterval(chk, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
+
+  // 2) Notes field in the edit modal
+  function injectNotes() {
+    const t = document.getElementById('editTitle'); if (!t || document.getElementById('editNotes')) return;
+    const g = t.closest('.form-group'); if (!g) return;
+    g.insertAdjacentHTML('afterend', '<div class="form-group"><label>Notes</label><input type="text" id="editNotes" placeholder="e.g. watch with the group, skip S2, dub only…" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.5rem .7rem;font-family:inherit"></div>');
+  }
+  const _oe = openEdit; openEdit = function (i) { injectNotes(); const r = _oe.apply(this, arguments); const n = document.getElementById('editNotes'); if (n) n.value = (DATA[i] && DATA[i].notes) || ''; return r; };
+  const _se = saveEdit; saveEdit = function () { const n = document.getElementById('editNotes'), i = +document.getElementById('editIndex').value; if (n && DATA[i]) DATA[i].notes = n.value.trim() || null; return _se.apply(this, arguments); };
+
+  // 3) Duplicate check when adding manually (TMDB adds already dedupe by id)
+  addManually = function () {
+    const t = prompt('Enter title:'); if (!t || !t.trim()) return;
+    const d = DATA.find(e => nk(e.title) === nk(t));
+    if (d && !confirm('"' + d.title + '" is already in your list. Add it again?')) return;
+    const tf = document.getElementById('newType').value;
+    DATA.push({type: tf === 'all' ? '?' : tf, title: t.trim(), platform: '', watching: false, rewatching: false, completed: false, people: [], find: false, unreleased: false, rating: 0, poster: '', tmdbId: null});
+    saveLocal(); render(); showToast('"' + t.trim() + '" added!', 'ok');
+  };
+
+  // 4) Wrapped tab
+  let WY = 'all';
+  PAGES.push('wrapped');
+  const tb = document.createElement('button'); tb.className = 'tab-btn'; tb.id = 'tab-wrapped'; tb.textContent = '🎁 Wrapped'; tb.onclick = () => switchTab('wrapped');
+  document.getElementById('tab-universes').after(tb);
+  const pgEl = document.createElement('div'); pgEl.id = 'page-wrapped'; pgEl.style.display = 'none';
+  document.getElementById('page-universes').after(pgEl);
+  const _st = switchTab; switchTab = function (t) { const r = _st.apply(this, arguments); if (t === 'wrapped') renderWrapped(); return r; };
+  window.setWrappedYear = y => { WY = y; renderWrapped(); };
+  const bars = (rows, color) => { const mx = Math.max(1, ...rows.map(r => r[1])); return rows.map(([k, v]) => `<div style="display:flex;align-items:center;gap:.5rem;margin:.28rem 0;font-size:.78rem"><span style="width:110px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(k)}</span><div style="flex:1;background:var(--surface3);border-radius:4px;height:10px"><div style="width:${v / mx * 100}%;height:100%;background:${color};border-radius:4px"></div></div><span style="width:34px;text-align:right">${v}</span></div>`).join(''); };
+  const card = (title, inner) => `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem"><div style="font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.6rem">${title}</div>${inner}</div>`;
+  window.renderWrapped = function () {
+    const yrs = [...new Set(DATA.map(e => String(e.year || '').slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().reverse();
+    const L = DATA.filter(e => WY === 'all' || String(e.year || '').slice(0, 4) === WY);
+    const W = L.filter(e => e.watched), R = L.filter(e => +e.rating > 0);
+    const avg = R.length ? (R.reduce((a, e) => a + +e.rating, 0) / R.length).toFixed(2) : '—';
+    const hrs = Math.round(W.reduce((a, e) => a + (+e.runtime || 0), 0) / 60);
+    const tally = f => { const m = {}; L.forEach(e => { const k = f(e); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+    const tn = {'🎥': 'Movies', '📺': 'Shows', '🎌': 'Anime'};
+    const dist = Array.from({length: 10}, (_, i) => [(i + 1) + '★', R.filter(e => Math.ceil(+e.rating) === i + 1).length]);
+    const top = R.slice().sort((a, b) => b.rating - a.rating).slice(0, 10);
+    const tile = (v, l) => `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center"><div style="font-size:1.7rem;font-weight:700;color:var(--accent)">${v}</div><div style="font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">${l}</div></div>`;
+    pgEl.innerHTML = `<div style="display:flex;gap:.5rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap"><b style="font-size:1.1rem">🎁 Wrapped</b><select onchange="setWrappedYear(this.value)" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:.35rem .6rem"><option value="all"${WY === 'all' ? ' selected' : ''}>All time</option>${yrs.map(y => `<option${WY === y ? ' selected' : ''}>${y}</option>`).join('')}</select><span style="color:var(--muted);font-size:.75rem">grouped by release year</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.8rem;margin-bottom:1rem">${tile(L.length, 'Entries')}${tile(W.length, 'Watched')}${tile(hrs + 'h', 'Hours watched')}${tile(avg, 'Avg rating')}${tile(L.filter(e => e.review).length, 'Reviews')}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.8rem">
+        ${card('Top rated', top.length ? top.map((e, i) => `<div style="display:flex;gap:.6rem;align-items:center;margin:.3rem 0;font-size:.82rem"><span style="color:var(--muted);width:18px">${i + 1}</span><span style="flex:1">${escHtml(e.title)}</span><span style="color:var(--accent)">${e.rating}/10</span></div>`).join('') : '<span style="color:var(--muted)">No ratings yet</span>')}
+        ${card('Rating spread', bars(dist, 'var(--accent)'))}
+        ${card('By type', bars(tally(e => tn[e.type]), 'var(--accent2)'))}
+        ${card('Top franchises', bars(tally(e => getFranchise(e.title)).slice(0, 8), 'var(--franchise)'))}
+        ${WY === 'all' ? card('By release year', bars(tally(e => String(e.year || '').slice(0, 4)).filter(r => /^\d{4}$/.test(r[0])).sort((a, b) => b[0] - a[0]).slice(0, 12), 'var(--accent3)')) : ''}
+      </div>`;
+  };
+
+  // 5) Poster fallback from AniList (anime) / TVmaze (shows) for entries TMDB couldn't match
+  let fpRun = false;
+  const close = (a, b) => { a = nk(a); b = nk(b); return !!a && !!b && (a === b || a.includes(b) || b.includes(a)); };
+  async function fillPosters() {
+    if (fpRun) { fpRun = false; return; }
+    const miss = DATA.filter(e => !e.poster && e.type !== '🎥'); if (!miss.length) { showToast('No missing show/anime posters', 'ok'); return; }
+    fpRun = true; let n = 0, i = 0;
+    for (const e of miss) {
+      if (!fpRun) break; i++; showToast(`Posters ${i}/${miss.length} · ${n} found (click button again to stop)`, '');
+      try {
+        let u = null;
+        if (e.type === '🎌') { const r = await fetch('https://graphql.anilist.co', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: 'query($s:String){Media(search:$s){title{romaji english} coverImage{large}}}', variables: {s: e.title}})}); const j = await r.json(); const m = j && j.data && j.data.Media; u = m && m.coverImage && m.coverImage.large && (close(m.title.english, e.title) || close(m.title.romaji, e.title)) ? m.coverImage.large : null; }
+        else { const r = await fetch('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(e.title)); if (r.ok) { const j = await r.json(); if (j && j.image && close(j.name, e.title)) u = j.image.original || j.image.medium; } }
+        if (u) { e.poster = u; n++; }
+      } catch (x) {}
+      if (i % 20 === 0) saveLocal();
+      await new Promise(r => setTimeout(r, 550));
+    }
+    fpRun = false; saveLocal(); render(); showToast(`Filled ${n} of ${miss.length} posters`, 'ok');
+  }
+  const bf = document.getElementById('backfillForceBtn');
+  if (bf) { const b = document.createElement('button'); b.className = 'btn btn-ghost'; b.textContent = '🖼 Fill Missing Posters'; b.title = 'Second-source poster lookup (AniList for anime, TVmaze for shows)'; b.onclick = fillPosters; bf.after(b); }
+})();
+</script>
+<style id="wlAddon2Css">
+.wl-note{font-size:.68rem;color:var(--accent2);margin-top:.15rem;font-weight:400}
+.wl-seg{display:flex;gap:.4rem;margin:.2rem 0 .8rem}
+.wl-seg button,.wl-chip{background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:.45rem 1rem;cursor:pointer;font:inherit;font-size:.82rem}
+.wl-seg button.on{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
+.wl-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1rem;margin-bottom:.9rem}
+.wl-row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.4rem 0}
+.wl-row select,.wl-row input{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:.45rem .6rem;font:inherit;font-size:.82rem}
+.wl-chip{padding:.25rem .3rem .25rem .7rem;margin:.2rem;display:inline-flex;gap:.4rem;align-items:center;font-size:.76rem;color:var(--text)}
+.wl-chip b{cursor:pointer;color:var(--accent3);padding:0 .35rem}
+#whWrap{position:relative;width:min(92vw,440px);margin:.5rem auto 1rem}
+#whPtr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:1.7rem;color:var(--accent);z-index:2;line-height:1;text-shadow:0 2px 6px #000}
+#whRes{position:absolute;z-index:20;background:var(--surface2);border:1px solid var(--border);border-radius:8px;max-height:240px;overflow:auto;min-width:260px}
+#whRes div{padding:.5rem .8rem;cursor:pointer;font-size:.82rem}#whRes div:hover{background:var(--surface3)}
+.wl-win{margin-top:1rem;padding:1rem;border:1px solid var(--accent);border-radius:12px;display:inline-flex;gap:1rem;align-items:center;text-align:left;flex-wrap:wrap;justify-content:center}
+.wl-win img{height:96px;border-radius:6px}
+</style>
+<script>
+/* ===== v2: Watched split · filtered/selected export · .txt list import · Wheel · mobile ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const nk = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const ls = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const ss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const key = e => String(e.tmdbId || e.title);
+  const entryByKey = k => DATA.find(e => key(e) === String(k));
+
+  // ---- 1) Watched kept separate from the main watchlist ----
+  let VIEW = localStorage.getItem('wl_view') || 'main';
+  const isW = e => e.watched && !e.watching && !e.rewatching;
+  const _gf = getFiltered;
+  getFiltered = function () {
+    let a = _gf();
+    const era = document.getElementById('filterEra'); if (era && era.value) a = a.filter(e => e.year);   // fix: entries with no year no longer pass every era filter
+    const so = document.getElementById('sortSelect').value;
+    if (so === 'az' || so === 'za') { const k = e => e.title.replace(/^[^\p{L}\p{N}]+/u, ''); a = a.slice().sort((x, y) => k(x).localeCompare(k(y), undefined, {sensitivity: 'base'}) * (so === 'za' ? -1 : 1)); }   // fix: emoji-prefixed titles sort by name
+    if (filters.status === 'watched') return a; return a.filter(e => VIEW === 'watched' ? isW(e) : !isW(e));
+  };
+  const seg = document.createElement('div'); seg.className = 'wl-seg'; seg.id = 'wlSeg';
+  const tw = document.querySelector('.table-wrap'); tw.parentElement.insertBefore(seg, tw.previousElementSibling);
+  function updSeg() {
+    const nw = DATA.filter(isW).length;
+    seg.innerHTML = `<button class="${VIEW === 'main' ? 'on' : ''}" data-v="main">📋 Watchlist (${DATA.length - nw})</button><button class="${VIEW === 'watched' ? 'on' : ''}" data-v="watched">✅ Watched (${nw})</button>`;
+  }
+  seg.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; VIEW = b.dataset.v; localStorage.setItem('wl_view', VIEW); currentPage = 1; render(); };
+  const _r = render; render = function () { const r = _r.apply(this, arguments); updSeg(); return r; };
+  document.querySelectorAll('[onclick*="toggleStatusFilter(\'watched\')"]').forEach(b => b.style.display = 'none');
+  if (filters.status === 'watched') filters.status = null;
+  updSeg(); render();
+
+  // ---- 2) Export + Queue use selected entries, else the filtered list ----
+  const chosen = () => (typeof _selectMode !== 'undefined' && _selectMode && _selectedIdxs.size)
+    ? {list: [..._selectedIdxs].map(i => DATA[i]).filter(Boolean), label: 'selected'} : {list: getFiltered(), label: 'filtered'};
+  const _et = exportTxt;
+  exportTxt = function () { const c = chosen(); if (!c.list.length) { showToast('Nothing to export', 'err'); return; } const keep = DATA; DATA = c.list; try { _et.apply(this, arguments); } finally { DATA = keep; } showToast(`Exported ${c.list.length} ${c.label} entries`, 'ok'); };
+  copyForQueue = async function () {
+    const c = chosen(); if (!c.list.length) { showToast('Nothing to copy', 'err'); return; }
+    const text = c.list.map(e => { const t = e.title.replace(/^[^\p{L}\p{N}]+/u, '').trim(); return e.year ? `${t} (${e.year})` : t; }).join('\n');
+    try { await navigator.clipboard.writeText(text); } catch (err) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) {} ta.remove(); }
+    showToast(`Copied ${c.list.length} ${c.label} titles for Queue!`, 'ok');
+  };
+  [['exportTxt()', 'Export the selected entries (Select mode) or everything matching your current filters'], ['copyForQueue()', 'Copy the selected entries or your current filtered list for Queue']].forEach(([f, t]) => { const b = document.querySelector(`[onclick="${f}"]`); if (b) b.title = t; });
+
+  // ---- 2b) List "Search to add" also searches your own entries (it only queried TMDB before) ----
+  const _sla = searchListAdd;
+  searchListAdd = async function (q) {
+    try { await _sla.apply(this, arguments); } catch (e) {}
+    const res = $('listAddResults'); if (!res || !$('listSearchInput') || $('listSearchInput').value.trim() !== q) return;
+    const L = LISTS[_currentListIdx], nq = nk(q);
+    const have = L ? L.items.map(String) : [];
+    const loc = DATA.filter(e => nk(e.title).includes(nq) && !have.includes(key(e))).slice(0, 6);
+    if (!loc.length) return;
+    res.insertAdjacentHTML('afterbegin', '<div style="padding:.35rem 1rem;font-size:.66rem;letter-spacing:.1em;color:var(--muted)">IN YOUR WATCHLIST</div>' + loc.map(e => `<div class="search-result-item" onclick="addToList(decodeURIComponent('${encodeURIComponent(key(e))}'))"><div class="sri-info"><div class="sri-title">${escHtml(e.title)}</div><div class="sri-meta">${e.type}${e.year ? ' · ' + e.year : ''}</div></div></div>`).join(''));
+  };
+
+  // ---- 3) Import .txt files as lists ----
+  function parseTxt(txt) {
+    const out = [];
+    txt.split(/\r?\n/).forEach(raw => {
+      let l = raw.trim(); if (!l || (l.match(/=/g) || []).length >= 3) return;
+      l = l.replace(/^[\s\-*•]*\d+[.)]\s+/, '').replace(/\(FIND\)/ig, '').replace(/^[^\p{L}\p{N}"'“]+/u, '').trim();
+      let year = null, m; const full = l;
+      while ((m = l.match(/\s*\(([^()]*)\)\s*$/))) { if (/^(19|20)\d\d$/.test(m[1].trim())) year = m[1].trim(); else break; l = l.slice(0, m.index); }
+      l = l.trim(); if (l) out.push({title: l, full, year});
+    });
+    return out;
+  }
+  function findEntry(r) {
+    const c = DATA.filter(e => nk(e.title) === nk(r.title) || nk(e.title) === nk(r.full));
+    return c.find(e => r.year && String(e.year) === r.year) || c[0] || null;
+  }
+  async function importTxtFiles(files) {
+    for (const f of files) {
+      const rows = parseTxt(await (f.text ? f.text() : new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.readAsText(f); }))); if (!rows.length) { showToast(`"${f.name}" had no titles`, 'err'); continue; }
+      const items = [], miss = [];
+      rows.forEach(r => { const e = findEntry(r); if (e) { const k = e.tmdbId || e.title; if (!items.includes(k)) items.push(k); } else miss.push(r); });
+      let added = 0;
+      if (miss.length && confirm(`${miss.length} title(s) from "${f.name}" aren't in your watchlist yet:\n\n${miss.slice(0, 8).map(r => r.title).join('\n')}${miss.length > 8 ? '\n…' : ''}\n\nAdd them as new entries too? (Cancel = leave them out of the list)`)) {
+        miss.forEach(r => { if (items.includes(r.title)) return; DATA.push({type: '?', title: r.title, platform: '', watching: false, rewatching: false, completed: false, people: [], find: false, unreleased: false, rating: 0, poster: '', tmdbId: null, year: r.year || undefined}); items.push(r.title); added++; });
+      }
+      let name = f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim() || 'Imported list', n = 2; const base = name;
+      while (LISTS.some(l => l.name === name)) name = `${base} (${n++})`;
+      LISTS.push({name, desc: 'Imported from ' + f.name, items}); saveLists(); saveLocal(); render(); renderLists();
+      showToast(`"${name}": ${items.length} titles (${rows.length - miss.length} matched${added ? `, ${added} new` : ''})`, 'ok');
+    }
+  }
+  const lp = $('page-lists'), bar = document.createElement('div'); bar.className = 'wl-row';
+  bar.innerHTML = '<button class="btn btn-ghost" id="impTxtBtn">📥 Import .txt as list</button><input type="file" id="impTxt" accept=".txt,text/plain" multiple style="display:none"><span style="color:var(--muted);font-size:.74rem">one title per line · numbering, emoji and (year) are handled</span>';
+  lp.insertBefore(bar, lp.firstChild);
+  $('impTxtBtn').onclick = () => $('impTxt').click();
+  $('impTxt').onchange = e => { importTxtFiles([...e.target.files]); e.target.value = ''; };
+
+  // ---- 4) Wheel ----
+  const MAXW = 60; let WH = ls('wl_wheel_v1', []), rot = 0, spinning = false, WIN = null;
+  PAGES.push('wheel');
+  const tbtn = document.createElement('button'); tbtn.className = 'tab-btn'; tbtn.id = 'tab-wheel'; tbtn.textContent = '🎡 Wheel'; tbtn.onclick = () => switchTab('wheel');
+  $('tab-wrapped').after(tbtn);
+  const WP = document.createElement('div'); WP.id = 'page-wheel'; WP.style.display = 'none'; $('page-wrapped').after(WP);
+  WP.innerHTML = `<div class="wl-card"><b>Filter what goes on the wheel</b>
+    <div class="wl-row"><select id="whType"><option value="all">All types</option><option value="🎥">🎥 Movies</option><option value="📺">📺 Shows</option><option value="🎌">🎌 Anime</option></select>
+    <select id="whStatus"><option value="unwatched">Not watched</option><option value="watched">Watched</option><option value="watching">Watching</option><option value="rewatching">Rewatching</option><option value="find">No platform</option><option value="unreleased">Upcoming</option><option value="any">Any status</option></select>
+    <select id="whFran"></select><select id="whList"></select></div>
+    <div class="wl-row"><span id="whCount" style="color:var(--muted);font-size:.8rem"></span><button class="btn btn-ghost" id="whAddM">+ Add matching</button><button class="btn btn-ghost" id="whRepl">Replace wheel</button><button class="btn btn-ghost" id="whClear">Clear</button></div>
+    <div class="wl-row" style="position:relative"><input id="whSearch" placeholder="Search to add one entry…" style="flex:1;min-width:180px"><button class="btn btn-ghost" id="whCustom">+ Custom text</button><div id="whRes" style="display:none;top:100%;left:0"></div></div></div>
+    <div class="wl-card" style="text-align:center"><div id="whWrap"><div id="whPtr">▼</div><canvas id="whCv" width="880" height="880" style="width:100%;height:auto"></canvas></div>
+    <button class="btn" id="whSpin" style="font-size:1rem;padding:.7rem 2rem">🎡 SPIN</button><div id="whOut"></div></div>
+    <div class="wl-card"><div id="whChips"></div><div class="wl-row"><button class="btn btn-ghost" id="whSave">💾 Save wheel as list</button></div></div>`;
+  const matches = () => DATA.filter(e => {
+    const t = $('whType').value, s = $('whStatus').value, f = $('whFran').value, l = $('whList').value;
+    if (t !== 'all' && e.type !== t) return false;
+    if (s === 'unwatched' && e.watched) return false; if (s === 'watched' && !e.watched) return false;
+    if (s === 'watching' && !e.watching) return false; if (s === 'rewatching' && !e.rewatching) return false;
+    if (s === 'find' && !e.find) return false; if (s === 'unreleased' && !e.unreleased) return false;
+    if (f && !getFranchises(e.title, e.franchise).includes(f)) return false;
+    if (l !== '') { const L = LISTS[+l]; if (!L || !L.items.some(id => String(id) === key(e))) return false; }
+    return true;
+  });
+  function fillSelects() {
+    const fr = new Set(); DATA.forEach(e => getFranchises(e.title, e.franchise).forEach(f => fr.add(f)));
+    const fv = $('whFran').value, lv = $('whList').value;
+    $('whFran').innerHTML = '<option value="">All franchises</option>' + [...fr].sort().map(f => `<option>${escHtml(f)}</option>`).join('');
+    $('whList').innerHTML = '<option value="">All entries</option>' + LISTS.map((l, i) => `<option value="${i}">📑 ${escHtml(l.name)}</option>`).join('');
+    $('whFran').value = fv; $('whList').value = lv; cnt();
+  }
+  const cnt = () => { $('whCount').textContent = `${matches().length} match`; };
+  ['whType', 'whStatus', 'whFran', 'whList'].forEach(i => $(i).onchange = cnt);
+  const saveW = () => { ss('wl_wheel_v1', WH); chips(); draw(); };
+  function addItems(items, replace) {
+    let w = replace ? [] : WH.slice(); items.forEach(i => { if (!w.some(x => x.k === i.k)) w.push(i); });
+    if (w.length > MAXW) { w = w.sort(() => Math.random() - .5).slice(0, MAXW); showToast(`Wheel holds ${MAXW} — picked ${MAXW} at random`, ''); }
+    WH = w; WIN = null; $('whOut').innerHTML = ''; saveW();
+  }
+  const toItem = e => ({t: e.title.replace(/^[^\p{L}\p{N}]+/u, '').trim() || e.title, k: key(e)});
+  $('whAddM').onclick = () => addItems(matches().map(toItem), false);
+  $('whRepl').onclick = () => addItems(matches().map(toItem), true);
+  $('whClear').onclick = () => { WH = []; WIN = null; $('whOut').innerHTML = ''; saveW(); };
+  $('whCustom').onclick = () => { const t = (prompt('Text for the wheel:') || '').trim(); if (t) addItems([{t, k: 'c:' + t, custom: true}], false); };
+  $('whSearch').oninput = () => {
+    const q = nk($('whSearch').value), r = $('whRes'); if (!q) { r.style.display = 'none'; return; }
+    const h = DATA.filter(e => nk(e.title).includes(q)).slice(0, 8);
+    r.innerHTML = h.map(e => `<div data-k="${escHtml(key(e))}">${escHtml(e.title)} <span style="color:var(--muted)">${e.type}${e.year ? ' ' + e.year : ''}</span></div>`).join('') || '<div style="color:var(--muted)">No matches</div>';
+    r.style.display = 'block';
+  };
+  $('whRes').onclick = ev => { const d = ev.target.closest('div[data-k]'); if (!d) return; const e = entryByKey(d.dataset.k); if (e) addItems([toItem(e)], false); $('whSearch').value = ''; $('whRes').style.display = 'none'; };
+  $('whSave').onclick = () => { if (!WH.length) return; const name = (prompt('List name:', 'Wheel picks') || '').trim(); if (!name) return; LISTS.push({name, desc: 'From the wheel', items: WH.filter(x => !x.custom).map(x => { const e = entryByKey(x.k); return e ? (e.tmdbId || e.title) : x.k; })}); saveLists(); showToast(`Saved list "${name}"`, 'ok'); };
+  function chips() { $('whChips').innerHTML = (WH.length ? '' : '<span style="color:var(--muted);font-size:.8rem">Wheel is empty — add matching entries or search above.</span>') + WH.map((x, i) => `<span class="wl-chip">${escHtml(x.t)}<b data-i="${i}">✕</b></span>`).join(''); }
+  $('whChips').onclick = ev => { const b = ev.target.closest('b[data-i]'); if (!b) return; WH.splice(+b.dataset.i, 1); WIN = null; $('whOut').innerHTML = ''; saveW(); };
+  function draw() {
+    const cv = $('whCv'), c = cv.getContext && cv.getContext('2d'); if (!c) return;
+    const W = cv.width, R = W / 2 - 8, n = WH.length; c.clearRect(0, 0, W, W); c.save(); c.translate(W / 2, W / 2);
+    if (!n) { c.fillStyle = '#1f1f2a'; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill(); c.fillStyle = '#6b6880'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.fillText('Add entries to spin', 0, 10); c.restore(); return; }
+    const a = 2 * Math.PI / n, fs = Math.max(14, Math.min(34, Math.floor(R * Math.PI / n * .75)));
+    for (let i = 0; i < n; i++) {
+      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, rot + i * a, rot + (i + 1) * a); c.closePath();
+      c.fillStyle = `hsl(${(i * 360 / n) % 360} 55% ${i % 2 ? 36 : 44}%)`; c.fill(); c.strokeStyle = '#0a0a0f'; c.lineWidth = 2; c.stroke();
+      c.save(); c.rotate(rot + (i + .5) * a); c.textAlign = 'right'; c.fillStyle = '#fff'; c.font = `600 ${fs}px sans-serif`;
+      let t = WH[i].t; const mx = Math.floor(R * .82 / (fs * .52)); if (t.length > mx) t = t.slice(0, mx - 1) + '…'; c.fillText(t, R - 14, fs * .35); c.restore();
+    }
+    c.beginPath(); c.arc(0, 0, 28, 0, 7); c.fillStyle = '#0a0a0f'; c.fill(); c.restore();
+  }
+  const winIdx = () => { const a = 2 * Math.PI / WH.length; return Math.floor((((-Math.PI / 2 - rot) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / a) % WH.length; };
+  function spin() {
+    if (spinning || !WH.length) return; spinning = true; WIN = null; $('whOut').innerHTML = '';
+    const start = rot, delta = (5 + Math.random() * 3) * 2 * Math.PI + Math.random() * 2 * Math.PI, dur = 4800, t0 = performance.now();
+    const step = now => { const p = Math.min(1, (now - t0) / dur); rot = start + delta * (1 - Math.pow(1 - p, 4)); draw(); if (p < 1) requestAnimationFrame(step); else { spinning = false; win(); } };
+    requestAnimationFrame(step);
+  }
+  function win() {
+    const w = WH[winIdx()]; if (!w) return; WIN = w; const e = w.custom ? null : entryByKey(w.k);
+    $('whOut').innerHTML = `<div class="wl-win">${e && e.poster ? `<img src="${wlP(e.poster, 'w185')}" alt="">` : ''}<div><div style="font-size:.68rem;letter-spacing:.12em;color:var(--muted)">WINNER</div><div style="font-size:1.3rem;font-weight:700">${escHtml(w.t)}</div><div class="wl-row"><button class="btn btn-ghost" id="whRm">Remove from wheel</button>${e && !e.watched ? '<button class="btn btn-ghost" id="whWatch">⭐ Mark Watching</button>' : ''}</div></div></div>`;
+    $('whRm').onclick = () => { WH = WH.filter(x => x !== w); WIN = null; $('whOut').innerHTML = ''; saveW(); };
+    const wb = $('whWatch'); if (wb) wb.onclick = () => { e.watching = true; saveLocal(); render(); showToast(`"${e.title}" marked Watching`, 'ok'); wb.remove(); };
+  }
+  $('whSpin').onclick = spin; $('whCv').onclick = spin;
+  const _st3 = switchTab; switchTab = function (t) { const r = _st3.apply(this, arguments); if (t === 'wheel') { fillSelects(); chips(); draw(); } return r; };
+  // Notes visible under the title in the table
+  const _rn = render; render = function () { const r = _rn.apply(this, arguments); document.querySelectorAll('#tableBody tr[data-idx] td.title-cell').forEach(td => { const e = DATA[+td.parentElement.dataset.idx]; if (e && e.notes && !td.querySelector('.wl-note')) td.insertAdjacentHTML('beforeend', '<div class="wl-note">📝 ' + escHtml(e.notes) + '</div>'); }); return r; }; render();
+  window.__wl = {winIdx, getWH: () => WH, setRot: v => rot = v};
+})();
+</script>
+<style id="wlMobileCss">
+#wlNav,#wlFab,#wlMore,#wlSheet{display:none}
+@media (max-width:768px){
+ :root{--navh:calc(62px + env(safe-area-inset-bottom))}
+ html,body{overflow-x:hidden;background:#000;-webkit-tap-highlight-color:transparent}
+ body{padding-bottom:var(--navh)}
+ header{padding:0 .9rem;padding-top:env(safe-area-inset-top)}
+ .header-inner{height:auto;flex-wrap:wrap;gap:.45rem;padding:.55rem 0 .6rem}
+ .logo{font-size:1.35rem;flex:1}.logo span:nth-of-type(2){display:none}
+ .header-stats,#traktHeaderBtn,#lbHeaderBtn,#simklHeaderBtn{display:none!important}
+ .search-wrap{order:3;flex:1 1 100%;max-width:none}
+ .search-wrap input{border-radius:12px;padding:.65rem .9rem .65rem 2.4rem;font-size:16px}
+ .app{padding:.7rem .8rem 1rem}
+ .tab-bar{display:none}
+ /* filter pills: one scrolling row */
+ .filter-bar{flex-wrap:nowrap;overflow-x:auto;gap:.4rem;margin:0 -.8rem .7rem;padding:0 .8rem .2rem;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .filter-bar::-webkit-scrollbar{display:none}
+ .filter-bar>*{flex:0 0 auto}.filter-label,.filter-sep{display:none}
+ .chip,.filter-bar select{border-radius:999px;padding:.5rem .95rem;font-size:.82rem;white-space:nowrap}
+ select,input,textarea{font-size:16px}
+ .wl-seg{background:var(--surface);border-radius:12px;padding:.25rem;margin:0 0 .7rem}
+ .wl-seg button{flex:1;border:0;background:none;border-radius:9px;padding:.55rem}
+ .wl-seg button.on{background:var(--surface3);color:var(--text)}
+ #resultsInfo,#pageInfo{font-size:.7rem}
+ /* poster grid like Queue */
+ .table-wrap{overflow:visible;border:0;background:none;border-radius:0}
+ table,tbody{display:block;width:100%}thead{display:none}
+ tbody{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem .55rem}
+ tbody tr{display:block;position:relative;padding:0;margin:0;border:0;background:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+ tbody tr:hover{background:none}
+ tbody td{display:none;padding:0;border:0}
+ td.poster-cell{display:block;width:auto}
+ .row-poster,.row-poster-placeholder{width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;border-radius:10px;display:block;background:var(--surface2);box-shadow:0 3px 10px rgba(0,0,0,.5)}
+ td.title-cell{display:block;width:auto!important;max-width:100%;min-width:0;margin-top:.4rem;font-size:.74rem;font-weight:600;line-height:1.25;max-height:2.5em;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
+ tbody tr{min-width:0}
+ .status-dots .dot{display:none}
+ .wl-badge{position:absolute;left:.3rem;bottom:2.3rem;z-index:2;background:rgba(0,0,0,.75);border-radius:7px;padding:.05rem .3rem;font-size:.72rem}
+ td.title-cell>div{display:none}
+ td.type-badge{display:block;position:absolute;top:.3rem;left:.3rem;z-index:2;background:rgba(0,0,0,.7);border-radius:7px;padding:.1rem .3rem;font-size:.7rem}
+ td:has(.status-dots){display:block;position:absolute;top:.3rem;right:.3rem;z-index:2;background:rgba(0,0,0,.7);border-radius:7px;padding:0 .25rem}
+ td:has(.status-dots):empty,td:has(.status-dots .status-dot){}
+ td:has(.row-select-chk){display:block;position:absolute;bottom:2.4rem;right:.4rem;z-index:3}
+ .row-select-chk{width:22px;height:22px}
+ tr.sel-on .row-poster{outline:3px solid var(--accent)}
+ .pagination{flex-wrap:wrap;justify-content:center;margin-bottom:.5rem}
+ /* bottom nav */
+ #wlNav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:150;background:rgba(10,10,15,.96);backdrop-filter:blur(20px);border-top:1px solid var(--border);padding:.3rem .2rem calc(.3rem + env(safe-area-inset-bottom))}
+ #wlNav button{flex:1;background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:.05rem;font:inherit;font-size:.62rem;min-height:46px;cursor:pointer}
+ #wlNav button i{font-style:normal;font-size:1.3rem;line-height:1.2}
+ #wlNav button.on{color:var(--accent)}
+ /* bottom sheets */
+ #wlMore,#wlSheet{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.6);align-items:flex-end}
+ #wlMore.open,#wlSheet.open{display:flex}
+ .wl-sheet-box{width:100%;background:var(--surface);border-radius:20px 20px 0 0;padding:.6rem 1rem calc(1rem + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+ .wl-sheet-box:before{content:"";display:block;width:38px;height:4px;border-radius:2px;background:var(--border);margin:.2rem auto .8rem}
+ .wl-sheet-box h4{margin:.1rem 0 .7rem;font-size:1rem}
+ .wl-sheet-box button{display:flex;gap:.7rem;align-items:center;width:100%;text-align:left;background:var(--surface2);border:0;color:var(--text);border-radius:12px;padding:.85rem 1rem;margin-bottom:.45rem;font:inherit;font-size:.92rem}
+ .wl-sheet-box button.danger{color:#ff6b6b}
+ .modal-overlay{align-items:flex-end!important;padding:0!important}
+ .modal-overlay .modal,.modal{width:100%!important;max-width:100%!important;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom))}
+ /* + button and add panel */
+ #wlFab{position:fixed;right:1rem;bottom:calc(var(--navh) + .8rem);z-index:140;width:54px;height:54px;border-radius:50%;border:0;background:var(--accent);color:#111;font-size:1.8rem;box-shadow:0 6px 18px rgba(0,0,0,.6);line-height:1}
+ #wlFab.show{display:block}
+ .wl-addpanel{display:none!important}
+ .wl-addpanel.open{display:block!important;position:fixed;left:0;right:0;bottom:0;z-index:310;max-height:82vh;overflow:auto;margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(1rem + env(safe-area-inset-bottom))}
+ .wl-addpanel.open .btn{margin:.15rem}
+ [id*=oast]{bottom:calc(var(--navh) + .8rem)!important}
+ .cal-day{min-height:58px;padding:2px}.cal-release-title{display:none}.cal-detail-box{width:94vw}
+ .stats-grid{grid-template-columns:repeat(2,1fr)}#statsCharts{grid-template-columns:1fr!important}
+ .lists-grid{grid-template-columns:1fr 1fr}.wl-win{width:100%}
+}
+</style>
+<script>
+/* mobile shell: bottom nav, More sheet, tap = open, long-press = quick actions, + panel */
+(function () {
+  const $ = id => document.getElementById(id), mq = window.matchMedia('(max-width:768px)');
+  const vp = document.querySelector('meta[name=viewport]'); if (vp && !/viewport-fit/.test(vp.content)) vp.content += ',viewport-fit=cover';
+  const nav = document.createElement('div'); nav.id = 'wlNav';
+  const main = [['watchlist', '🎬', 'Queue'], ['lists', '📑', 'Lists'], ['wheel', '🎡', 'Wheel'], ['calendar', '📅', 'Calendar']];
+  nav.innerHTML = main.map(([t, i, l]) => `<button data-t="${t}"><i>${i}</i>${l}</button>`).join('') + '<button data-t="more"><i>⋯</i>More</button>';
+  document.body.appendChild(nav);
+  const more = document.createElement('div'); more.id = 'wlMore';
+  more.innerHTML = `<div class="wl-sheet-box"><h4>More</h4>
+    ${[['stats', '📊 Stats'], ['reviews', '📝 Reviews'], ['universes', '🌌 Universes'], ['wrapped', '🎁 Wrapped']].map(([t, l]) => `<button data-t="${t}">${l}</button>`).join('')}
+    <h4 style="margin-top:.9rem">Sync</h4>
+    <button data-x="toggleTraktPanel()">🎬 Trakt</button><button data-x="toggleLbPanel()">🟢 Letterboxd</button><button data-x="toggleSimklPanel()">🔄 Simkl</button></div>`;
+  document.body.appendChild(more);
+  const sheet = document.createElement('div'); sheet.id = 'wlSheet'; document.body.appendChild(sheet);
+  const fab = document.createElement('button'); fab.id = 'wlFab'; fab.textContent = '+'; document.body.appendChild(fab);
+  const addp = [...document.querySelectorAll('#page-watchlist > *')].find(e => /ADD TO WATCHLIST/i.test(e.textContent.slice(0, 60)) && e.children.length);
+  if (addp) addp.classList.add('wl-addpanel');
+  fab.onclick = () => addp && addp.classList.toggle('open');
+  document.addEventListener('click', e => { if (addp && addp.classList.contains('open') && !addp.contains(e.target) && e.target !== fab) addp.classList.remove('open'); }, true);
+  const cur = () => (document.querySelector('.tab-btn.active') || {id: 'tab-watchlist'}).id.slice(4);
+  function sync() { const c = cur(); nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === c || (b.dataset.t === 'more' && !main.some(m => m[0] === c)))); fab.classList.toggle('show', c === 'watchlist'); if (addp && c !== 'watchlist') addp.classList.remove('open'); }
+  nav.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t === 'more') more.classList.add('open'); else { switchTab(b.dataset.t); window.scrollTo(0, 0); } };
+  more.onclick = e => { const b = e.target.closest('button'); if (e.target === more) more.classList.remove('open'); if (!b) return; more.classList.remove('open'); if (b.dataset.t) { switchTab(b.dataset.t); window.scrollTo(0, 0); } else if (b.dataset.x) new Function(b.dataset.x)(); };
+  const _s = switchTab; switchTab = function () { const r = _s.apply(this, arguments); sync(); return r; }; sync();
+  const badge = e => e.watching ? '⭐' : e.rewatching ? '🟩' : e.watched ? '✅' : e.find ? '🔍' : e.unreleased ? '🔜' : '';
+  const _rb = render; render = function () { const r = _rb.apply(this, arguments); document.querySelectorAll('#tableBody tr[data-idx]').forEach(tr => { const b = badge(DATA[+tr.dataset.idx] || {}); if (b) tr.insertAdjacentHTML('beforeend', `<span class="wl-badge">${b}</span>`); tr.classList.toggle('sel-on', typeof _selectedIdxs !== 'undefined' && _selectedIdxs.has(+tr.dataset.idx)); }); return r; }; render();
+  // tap = edit (or toggle selection), long-press = quick actions
+  const body = $('tableBody'); let timer = null, fired = false, sx = 0, sy = 0;
+  const rowOf = t => t.closest('tr[data-idx]');
+  body.addEventListener('pointerdown', e => { if (!mq.matches || !rowOf(e.target)) return; fired = false; sx = e.clientX; sy = e.clientY; const idx = +rowOf(e.target).dataset.idx; timer = setTimeout(() => { fired = true; if (navigator.vibrate) navigator.vibrate(12); quick(idx); }, 480); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => body.addEventListener(t, () => clearTimeout(timer)));
+  body.addEventListener('pointermove', e => { if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 10) clearTimeout(timer); });
+  body.addEventListener('contextmenu', e => { if (mq.matches) e.preventDefault(); });
+  body.addEventListener('click', e => {
+    if (!mq.matches) return; const tr = rowOf(e.target); if (!tr) return;
+    e.stopPropagation(); e.preventDefault(); if (fired) { fired = false; return; }
+    const idx = +tr.dataset.idx;
+    if (typeof _selectMode !== 'undefined' && _selectMode) { toggleRowCheck({target: e.target}, idx); tr.classList.toggle('sel-on', _selectedIdxs.has(idx)); } else openEdit(idx);
+  }, true);
+  function quick(idx) {
+    const e = DATA[idx]; if (!e) return;
+    sheet.innerHTML = `<div class="wl-sheet-box"><h4>${escHtml(e.title)}</h4>
+      <button data-a="edit">✏️ Edit details</button>
+      <button data-a="watching">${e.watching ? '⏹ Stop watching' : '⭐ Mark Watching'}</button>
+      <button data-a="watched">${e.watched ? '↩️ Move back to Watchlist' : '✅ Mark Watched'}</button>
+      <button data-a="refetch">🔄 Refresh metadata</button>
+      <button class="danger" data-a="delete">🗑 Delete</button></div>`;
+    sheet.classList.add('open');
+    sheet.onclick = ev => {
+      const b = ev.target.closest('button'); if (ev.target === sheet) { sheet.classList.remove('open'); return; } if (!b) return;
+      sheet.classList.remove('open'); const a = b.dataset.a;
+      if (a === 'edit') openEdit(idx); else if (a === 'refetch') refetchEntry(idx); else if (a === 'delete') deleteEntry(idx);
+      else { if (a === 'watching') e.watching = !e.watching; else { e.watched = !e.watched; if (e.watched) { e.watching = false; e.rewatching = false; } } saveLocal(); render(); showToast(`"${e.title}" updated`, 'ok'); }
+    };
+  }
+})();
 </script>
 </body></html>
