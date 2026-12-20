@@ -8256,20 +8256,22 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
 
   // ---- 1) Watched kept separate from the main watchlist ----
   let VIEW = localStorage.getItem('wl_view') || 'main';
-  const isW = e => e.watched && !e.watching && !e.rewatching;
+  const inWatched = e => !!e.watched;                                   // Watched list = everything marked watched
+  const inMain = e => !e.watched || e.watching || e.rewatching;        // Watchlist = unwatched, plus anything you're (re)watching right now
   const _gf = getFiltered;
   getFiltered = function () {
     let a = _gf();
     const era = document.getElementById('filterEra'); if (era && era.value) a = a.filter(e => e.year);   // fix: entries with no year no longer pass every era filter
     const so = document.getElementById('sortSelect').value;
     if (so === 'az' || so === 'za') { const k = e => e.title.replace(/^[^\p{L}\p{N}]+/u, ''); a = a.slice().sort((x, y) => k(x).localeCompare(k(y), undefined, {sensitivity: 'base'}) * (so === 'za' ? -1 : 1)); }   // fix: emoji-prefixed titles sort by name
-    if (filters.status === 'watched') return a; return a.filter(e => VIEW === 'watched' ? isW(e) : !isW(e));
+    if (filters.status === 'watched') return a; return a.filter(e => VIEW === 'watched' ? inWatched(e) : inMain(e));
   };
   const seg = document.createElement('div'); seg.className = 'wl-seg'; seg.id = 'wlSeg';
   const tw = document.querySelector('.table-wrap'); tw.parentElement.insertBefore(seg, tw.previousElementSibling);
   function updSeg() {
-    const nw = DATA.filter(isW).length;
-    seg.innerHTML = `<button class="${VIEW === 'main' ? 'on' : ''}" data-v="main">📋 Watchlist (${DATA.length - nw})</button><button class="${VIEW === 'watched' ? 'on' : ''}" data-v="watched">✅ Watched (${nw})</button>`;
+    const nw = DATA.filter(inWatched).length, nm = DATA.filter(inMain).length;
+    seg.innerHTML = `<button class="${VIEW === 'main' ? 'on' : ''}" data-v="main">📋 Watchlist (${nm})</button><button class="${VIEW === 'watched' ? 'on' : ''}" data-v="watched">✅ Watched (${nw})</button>`
+      + (VIEW === 'watched' && !nw ? '<div style="flex-basis:100%;font-size:.74rem;color:var(--muted);padding:.5rem .2rem">Nothing is marked watched in the data this page loaded. Watched flags live in your browser\'s saved data or your exported JSON — open this from your GitHub Pages address, or use <b>Load Data</b> to import your latest JSON.</div>' : '');
   }
   seg.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; VIEW = b.dataset.v; localStorage.setItem('wl_view', VIEW); currentPage = 1; render(); };
   const _r = render; render = function () { const r = _r.apply(this, arguments); updSeg(); return r; };
@@ -8302,42 +8304,105 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
     res.insertAdjacentHTML('afterbegin', '<div style="padding:.35rem 1rem;font-size:.66rem;letter-spacing:.1em;color:var(--muted)">IN YOUR WATCHLIST</div>' + loc.map(e => `<div class="search-result-item" onclick="addToList(decodeURIComponent('${encodeURIComponent(key(e))}'))"><div class="sri-info"><div class="sri-title">${escHtml(e.title)}</div><div class="sri-meta">${e.type}${e.year ? ' · ' + e.year : ''}</div></div></div>`).join(''));
   };
 
-  // ---- 3) Import .txt files as lists ----
-  function parseTxt(txt) {
-    const out = [];
-    txt.split(/\r?\n/).forEach(raw => {
-      let l = raw.trim(); if (!l || (l.match(/=/g) || []).length >= 3) return;
-      l = l.replace(/^[\s\-*•]*\d+[.)]\s+/, '').replace(/\(FIND\)/ig, '').replace(/^[^\p{L}\p{N}"'“]+/u, '').trim();
-      let year = null, m; const full = l;
-      while ((m = l.match(/\s*\(([^()]*)\)\s*$/))) { if (/^(19|20)\d\d$/.test(m[1].trim())) year = m[1].trim(); else break; l = l.slice(0, m.index); }
-      l = l.trim(); if (l) out.push({title: l, full, year});
-    });
-    return out;
-  }
+  // ---- 3) Import .txt files as lists (v2: never auto-adds; you review anything unmatched) ----
+  const readText = f => f.text ? f.text() : new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.readAsText(f); });
+  // ---- parsing: handles numbered lists (gaps/tabs/emoji before the number), legend lines, your app's pasted table, markdown tables ----
+  const LEAD = /^[^\p{L}\p{N}"'“]+/u;
+  const NUMRE = /^(\d+)(?:[.)]\s*|[\s:\-]+)(\S.*)$/;
+  const TYPEEMO = ['🎥', '📺', '🎌'];
+  const legendFix = l => { if (!l.includes('=')) return l; const i = l.lastIndexOf('Rewatching'); return i >= 0 ? l.slice(i + 10).trim() : ''; };   // "⭐=Watching, 🟩=Rewatching⭐🟩2 Foo" keeps "⭐🟩2 Foo"
+  const clean = l => { let year = null, m; l = l.replace(/^[\s\-*•]+/, '').replace(/\(FIND[^)]*\)/ig, '').replace(LEAD, '').replace(/\*\*/g, '').trim(); const full = l; while ((m = l.match(/\s*\(([^()]*)\)\s*$/))) { if (/^(19|20)\d\d$/.test(m[1].trim())) year = m[1].trim(); else break; l = l.slice(0, m.index); } return {title: l.trim(), full, year}; };
+  const ep = t => /^S\d+E\d+/i.test(t);
+  const heading = t => /\p{L}/u.test(t) && t === t.toUpperCase() && !/[a-z]/.test(t) && t.length >= 3 && !/\d/.test(t);
+  const stripThe = k => k.replace(/^(the|a|an)(?=.{4})/, '');
+  let IDX = null, NKS = [];
+  const buildIdx = () => { IDX = new Map(); NKS = DATA.map(e => nk(e.title)); DATA.forEach((e, i) => { [NKS[i], stripThe(NKS[i])].forEach(k => { if (!k) return; if (!IDX.has(k)) IDX.set(k, []); if (!IDX.get(k).includes(e)) IDX.get(k).push(e); }); }); };
+  function lev(a, b, max) { if (Math.abs(a.length - b.length) > max) return max + 1; let prev = Array.from({length: b.length + 1}, (_, i) => i); for (let i = 1; i <= a.length; i++) { const cur = [i]; let rowMin = i; for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < rowMin) rowMin = cur[j]; } if (rowMin > max) return max + 1; prev = cur; } return prev[b.length]; }
   function findEntry(r) {
-    const c = DATA.filter(e => nk(e.title) === nk(r.title) || nk(e.title) === nk(r.full));
-    return c.find(e => r.year && String(e.year) === r.year) || c[0] || null;
+    const keys = [nk(r.title), nk(r.full), nk(r.title.replace(/\s*\([^()]*\)\s*$/, ''))].filter(Boolean);
+    for (const k0 of keys) for (const k of [k0, stripThe(k0)]) { const c = IDX.get(k); if (c) return c.find(e => r.year && String(e.year) === r.year) || c[0]; }
+    const k0 = stripThe(keys[0] || ''); if (k0.length >= 6) { const hits = DATA.filter((e, i) => stripThe(NKS[i]).startsWith(k0)); if (hits.length === 1) return hits[0]; }
+    if (k0.length >= 8) { const max = Math.max(1, Math.floor(k0.length * .08)); let best = null, bd = max + 1, tie = false; DATA.forEach((e, i) => { const d = lev(k0, stripThe(NKS[i]), max); if (d < bd) { bd = d; best = e; tie = false; } else if (d === bd && d <= max && best !== e) tie = true; }); if (best && !tie && bd <= max) return best; }
+    return null;
   }
+  function parseTxt(raw, fname) {
+    const L = raw.split(/\r?\n/).map(l => l.trim());
+    const base = fname.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').replace(/\bI ve\b/, "I've").trim() || 'Imported list';
+    // A) text copied from this app's own table: "12⏎🎥⏎Title⏎2005 · 2h 20m …"
+    const app = []; for (let i = 0; i < L.length - 2; i++) if (/^\d+$/.test(L[i]) && TYPEEMO.includes(L[i + 1])) { const m = (L[i + 3] || '').match(/^(\d{4})\b/); app.push({title: L[i + 2].replace(LEAD, '').trim(), full: L[i + 2].replace(LEAD, '').trim(), year: m ? m[1] : null}); }
+    if (app.length >= 10) return {name: base, rows: app.filter(r => r.title), skipped: 0};
+    // B) markdown tables pasted from a chat: use only rows whose first cell is a number
+    const tab = []; L.filter(l => l.startsWith('|')).forEach(l => { const c = l.split('|').slice(1, -1).map(x => x.trim()); if (/^\d+$/.test(c[0] || '') && c[1]) { const r = clean(c[1].replace(/\s+[—–]\s+.*$/, '')); if (r.title) tab.push(r); } });
+    if (tab.length >= 8) return {name: base, rows: tab, skipped: 0};
+    // C) plain lists
+    let lines = L.filter(Boolean).map(legendFix).filter(Boolean);
+    const strip = l => l.replace(LEAD, '');
+    const isNum = l => NUMRE.test(strip(l));
+    let name = null;
+    if (lines.length >= 3 && !isNum(lines[0]) && lines.slice(1).filter(isNum).length >= (lines.length - 1) * .5) name = lines.shift().replace(LEAD, '').replace(/[:\-–—]+$/, '').trim();
+    const numbered = lines.filter(isNum).length >= lines.length * .6;
+    const rows = []; let skipped = 0;
+    lines.forEach(l => { let s = strip(l); const m = s.match(NUMRE); if (m && (numbered || /^\d+[.)]/.test(s))) s = m[2]; const r = clean(s); if (!r.title || /^\d+[.)]?$/.test(r.title)) return; if (ep(r.title)) { skipped++; return; } r.head = !m && heading(r.title.replace(/^[^\p{L}]+/u, '')); rows.push(r); });
+    return {name: name || base, rows, skipped};
+  }
+  function pickModal(title, intro, rows, btn) {
+    return new Promise(res => {
+      const o = document.createElement('div'); o.id = 'wlPick'; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99998;display:flex;align-items:center;justify-content:center;padding:1rem';
+      o.innerHTML = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.1rem;width:min(560px,100%);max-height:85vh;display:flex;flex-direction:column"><b>${escHtml(title)}</b><div style="color:var(--muted);font-size:.78rem;margin:.4rem 0 .7rem">${intro}</div><div class="wl-row" style="margin:0 0 .4rem"><button class="btn btn-ghost" data-all="1">Tick all (${rows.length})</button><button class="btn btn-ghost" data-all="0">Tick none</button></div><div style="overflow:auto;flex:1">${rows.map((r, i) => `<label style="display:flex;gap:.6rem;align-items:flex-start;padding:.35rem 0;font-size:.85rem"><input type="checkbox" data-i="${i}" ${r.checked ? 'checked' : ''}><span>${escHtml(r.text)}</span></label>`).join('')}</div><div class="wl-row" style="margin-top:.8rem;justify-content:flex-end"><button class="btn btn-ghost" data-c="0">Skip</button><button class="btn" data-c="1">${btn}</button></div></div>`;
+      document.body.appendChild(o);
+      o.onclick = e => { const ab = e.target.closest('button[data-all]'); if (ab) { o.querySelectorAll('input[type=checkbox]').forEach(x => { x.checked = ab.dataset.all === '1'; }); return; } const b = e.target.closest('button[data-c]'); if (!b && e.target !== o) return; const p = b && b.dataset.c === '1' ? [...o.querySelectorAll('input:checked')].map(x => +x.dataset.i) : []; o.remove(); res(p); };
+    });
+  }
+  const newEntry = (title, year) => ({type: '?', title, platform: '', watching: false, rewatching: false, completed: false, people: [], find: false, unreleased: false, rating: 0, poster: '', tmdbId: null, year: year || undefined});
   async function importTxtFiles(files) {
     for (const f of files) {
-      const rows = parseTxt(await (f.text ? f.text() : new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.readAsText(f); }))); if (!rows.length) { showToast(`"${f.name}" had no titles`, 'err'); continue; }
-      const items = [], miss = [];
-      rows.forEach(r => { const e = findEntry(r); if (e) { const k = e.tmdbId || e.title; if (!items.includes(k)) items.push(k); } else miss.push(r); });
-      let added = 0;
-      if (miss.length && confirm(`${miss.length} title(s) from "${f.name}" aren't in your watchlist yet:\n\n${miss.slice(0, 8).map(r => r.title).join('\n')}${miss.length > 8 ? '\n…' : ''}\n\nAdd them as new entries too? (Cancel = leave them out of the list)`)) {
-        miss.forEach(r => { if (items.includes(r.title)) return; DATA.push({type: '?', title: r.title, platform: '', watching: false, rewatching: false, completed: false, people: [], find: false, unreleased: false, rating: 0, poster: '', tmdbId: null, year: r.year || undefined}); items.push(r.title); added++; });
+      buildIdx(); const {name, rows, skipped} = parseTxt(await readText(f), f.name);
+      if (!rows.length) { showToast(`"${f.name}" had no titles`, 'err'); continue; }
+      const items = [], miss = [], hits = []; let heads = 0;
+      rows.forEach(r => { const e = findEntry(r); if (e) { const k = e.tmdbId || e.title; if (!items.includes(k)) { items.push(k); hits.push(e); } } else if (r.head) heads++; else miss.push(r); });
+      const created = [];
+      if (miss.length) {
+        const pick = await pickModal('Not in your watchlist', `${miss.length} line(s) from "${escHtml(f.name)}" didn't match anything you already have. <b>Nothing is added unless you tick it</b> — skip notes and headings, tick only real titles to add them as new entries.`, miss.map(r => ({text: r.title, checked: false})), 'Add ticked as new entries');
+        pick.forEach(i => { const r = miss[i]; if (!DATA.some(e => nk(e.title) === nk(r.title))) { DATA.push(newEntry(r.title, r.year)); created.push(r.title); } items.push(r.title); });
       }
-      let name = f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim() || 'Imported list', n = 2; const base = name;
-      while (LISTS.some(l => l.name === name)) name = `${base} (${n++})`;
-      LISTS.push({name, desc: 'Imported from ' + f.name, items}); saveLists(); saveLocal(); render(); renderLists();
-      showToast(`"${name}": ${items.length} titles (${rows.length - miss.length} matched${added ? `, ${added} new` : ''})`, 'ok');
+      let nm = name, n = 2; while (LISTS.some(l => l.name === nm)) nm = `${name} (${n++})`;
+      LISTS.push({name: nm, desc: 'Imported from ' + f.name, items}); saveLists(); saveLocal(); render(); renderLists();
+      ss('wl_import_log', {list: nm, created}); updUndo();
+      if (/watched/i.test(nm) && hits.some(e => !e.watched) && confirm(`"${nm}" looks like a watched list. Also mark its ${hits.filter(e => !e.watched).length} matched entries as Watched?`)) { hits.forEach(e => { e.watched = true; }); saveLocal(); render(); }
+      showToast(`"${nm}": ${items.length} titles (${hits.length} matched${created.length ? `, ${created.length} new` : ''}${skipped + heads ? `; ${skipped + heads} episode/heading lines skipped` : ''})`, 'ok');
     }
   }
+  function undoImport() {
+    const log = ls('wl_import_log', null); if (!log) return;
+    if (!confirm(`Undo the last import? This deletes the list "${log.list}"${log.created.length ? ` and the ${log.created.length} entries it created` : ''}.`)) return;
+    LISTS = LISTS.filter(l => l.name !== log.list); DATA = DATA.filter(e => !(log.created.includes(e.title) && e.type === '?' && !e.tmdbId));
+    saveLists(); saveLocal(); localStorage.removeItem('wl_import_log'); render(); renderLists(); updUndo(); showToast('Import undone', 'ok');
+  }
+  async function cleanUntyped() {
+    const cand = DATA.filter(e => e.type === '?' && !e.tmdbId);
+    if (!cand.length) { showToast('No untyped entries to review', 'ok'); return; }
+    const junk = e => /^\d+[\s.)]/.test(e.title) || e.title.includes('=') || e.title.split(/\s+/).length > 9 || LISTS.some(l => nk(l.name) === nk(e.title));
+    const pick = await pickModal('Untyped entries (no TMDB match)', `${cand.length} entries have no type and no TMDB id — usually leftovers from a text import. Entries that look like headings, notes or numbering are pre-ticked. <b>Ticked entries are deleted</b> (and removed from lists).`, cand.map(e => ({text: e.title, checked: junk(e)})), 'Delete ticked');
+    if (!pick.length) return; const kill = new Set(pick.map(i => cand[i]));
+    const titles = new Set([...kill].map(e => e.title));
+    DATA = DATA.filter(e => !kill.has(e)); LISTS.forEach(l => { l.items = l.items.filter(id => !titles.has(String(id))); });
+    saveLists(); saveLocal(); render(); renderLists(); showToast(`Deleted ${kill.size} entries`, 'ok');
+  }
   const lp = $('page-lists'), bar = document.createElement('div'); bar.className = 'wl-row';
-  bar.innerHTML = '<button class="btn btn-ghost" id="impTxtBtn">📥 Import .txt as list</button><input type="file" id="impTxt" accept=".txt,text/plain" multiple style="display:none"><span style="color:var(--muted);font-size:.74rem">one title per line · numbering, emoji and (year) are handled</span>';
+  bar.innerHTML = '<button class="btn btn-ghost" id="impTxtBtn">📥 Import .txt as list</button><input type="file" id="impTxt" accept=".txt,text/plain" multiple style="display:none"><button class="btn btn-ghost" id="impUndo" style="display:none">↩ Undo last import</button><button class="btn btn-ghost" id="impClean">🧹 Review untyped entries</button><span style="color:var(--muted);font-size:.74rem">one title per line · numbering, emoji, (year) and legend lines are handled · unmatched lines are never added without your OK</span>';
   lp.insertBefore(bar, lp.firstChild);
+  const updUndo = () => { const l = ls('wl_import_log', null); $('impUndo').style.display = l ? '' : 'none'; if (l) $('impUndo').textContent = `↩ Undo import "${l.list.slice(0, 24)}"`; };
   $('impTxtBtn').onclick = () => $('impTxt').click();
   $('impTxt').onchange = e => { importTxtFiles([...e.target.files]); e.target.value = ''; };
+  $('impUndo').onclick = undoImport; $('impClean').onclick = cleanUntyped; updUndo();
+
+  // ---- 3b) Bulk Watched / Watchlist actions in select mode + helpful empty Watched view ----
+  const sb = $('selectRefetchBar');
+  if (sb) {
+    const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'btn btn-ghost'; b.textContent = txt; b.onclick = fn; sb.appendChild(b); };
+    const bulk = w => { const ids = [..._selectedIdxs]; if (!ids.length) { showToast('Select some entries first', 'err'); return; } ids.forEach(i => { const e = DATA[i]; if (!e) return; e.watched = w; if (w) { e.watching = false; e.rewatching = false; } }); saveLocal(); render(); showToast(`${ids.length} moved ${w ? 'to Watched' : 'back to Watchlist'}`, 'ok'); };
+    mk('✅ Mark watched', () => bulk(true)); mk('↩ Back to Watchlist', () => bulk(false));
+  }
 
   // ---- 4) Wheel ----
   const MAXW = 60; let WH = ls('wl_wheel_v1', []), rot = 0, spinning = false, WIN = null;
@@ -8424,6 +8489,7 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
   const _st3 = switchTab; switchTab = function (t) { const r = _st3.apply(this, arguments); if (t === 'wheel') { fillSelects(); chips(); draw(); } return r; };
   // Notes visible under the title in the table
   const _rn = render; render = function () { const r = _rn.apply(this, arguments); document.querySelectorAll('#tableBody tr[data-idx] td.title-cell').forEach(td => { const e = DATA[+td.parentElement.dataset.idx]; if (e && e.notes && !td.querySelector('.wl-note')) td.insertAdjacentHTML('beforeend', '<div class="wl-note">📝 ' + escHtml(e.notes) + '</div>'); }); return r; }; render();
+  window.__wlImport = {parseTxt, findEntry, buildIdx};
   window.__wl = {winIdx, getWH: () => WH, setRot: v => rot = v};
 })();
 </script>
