@@ -5412,11 +5412,11 @@ async function copyForQueue() {
 }
 
 function exportTxt() {
-  const KEY='🔗=Linkin, 🚢=Noah, ✝️=Josh, 🅰️=Ari, 🍞=T, Ⓜ️=Mama, 🅱️=Brent, 🔵=Brooklin, ❌=Briley, ⭐=Watching, 🟩=Rewatching, 🎥=Movie, 📺=Show, 🎌=Anime, 🔜=Unreleased/Coming Soon, \t\t\t(FIND)=Platform Unknown';
+  const KEY='🔗=Linkin, 🚢=Noah, ✝️=Josh, 🅰️=Ari, 🍞=T, Ⓜ️=Mama, 🅱️=Brent, 🔵=Brooklin, ❌=Briley, ⭐=Watching, 🟩=Rewatching, 🔁=Rewatched, 🎥=Movie, 📺=Show, 🎌=Anime, 🔜=Unreleased/Coming Soon, \t\t\t(FIND)=Platform Unknown';
   const PE={'Josh':'✝️','Ari':'🅰️','Mama':'Ⓜ️','Brent':'🅱️','Brooklin':'🔵','Briley':'❌','Noah':'🚢','Linkin':'🔗','T':'🍞','Anton':'🅰️'};
   const lines=[KEY,''];
   DATA.forEach((e,i)=>{
-    const emojis=[e.watching?'⭐':'',e.rewatching?'🟩':'',...e.people.map(p=>PE[p]||'')].filter(Boolean).join('');
+    const emojis=[e.watching?'⭐':'',e.rewatching?'🟩':'',e.rewatched?'🔁':'',...e.people.map(p=>PE[p]||'')].filter(Boolean).join('');
     const status=e.find?'\t\t\t':e.unreleased?'\t\t🔜 ':' ';
     const plat=e.platform?` (${e.platform})`:'';
     lines.push(`${i+1}. ${e.type} ${emojis}${status}${e.title}${plat}`);
@@ -5429,9 +5429,10 @@ function exportTxt() {
 // ── EXPORT TO FILE ────────────────────────────────────────────────────────────
 function exportToFile() {
   const dataJson = JSON.stringify(DATA);
-  const html = document.documentElement.outerHTML;
-  const updated = html.replace(/const EMBEDDED = \[[\s\S]*?\];(\s*\n\s*if \(!loadLocal\(\))/, `const EMBEDDED = ${dataJson};\n$1`);
-  const blob = new Blob([updated], {type: 'text/html'});
+  const html = cleanHtml();
+  const updated = html.replace(/const EMBEDDED = \[[\s\S]*?\]\s*;?(\s*\n\s*if \(!loadLocal\()/, (m, tail) => 'const EMBEDDED = ' + dataJson + ';' + tail);   // tolerant of a missing ';', and a function replacer so '$' in titles can't corrupt the file
+  const updatedL = updated.replace(/const EMBEDDED_LISTS = \[[^\n]*\];/, () => 'const EMBEDDED_LISTS = ' + JSON.stringify(LISTS) + ';');   // Save to File ships your current lists too
+  const blob = new Blob([updatedL], {type: 'text/html'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'index.html';
@@ -5601,7 +5602,7 @@ function renderListItems() {
   if (!list.items?.length) { wrap.innerHTML = '<div style="color:var(--muted);font-size:.82rem;padding:1rem 0">No items yet — search above to add</div>'; return; }
   wrap.innerHTML = list.items.map((id, i) => {
     const e = DATA.find(d => d.tmdbId === id || d.title === id);
-    if (!e) return '';
+    if (!e) { const isId = typeof id === 'number'; return `<div class="list-item-row" draggable="true" data-idx="${i}" ondragstart="listDragStart(event,${i})" ondragover="listDragOver(event,${i})" ondragleave="listDragLeave(event)" ondrop="listDrop(event,${i})" ondragend="listDragEnd(event)"><span class="drag-handle" title="Drag to reorder">⠿</span><span class="list-item-num">${i+1}</span><div class="list-item-poster"></div><div class="list-item-info"><div class="list-item-title">${escHtml(isId ? 'TMDB #' + id : String(id))}</div><div class="list-item-meta" style="color:var(--muted)">${isId ? 'will be added when online' : 'not in your watchlist yet — kept in this list'}</div></div>${isId ? '' : `<button class="btn btn-ghost" style="padding:.15rem .5rem;font-size:.7rem;margin-left:auto" onclick="listAddPlaceholder(${i})">＋ Add</button>`}<button onclick="removeFromList(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;margin-left:${isId ? 'auto' : '.4rem'}">✕</button></div>`; }
     const poster = e.poster ? `<img class="list-item-poster" src="${wlP(e.poster,'w92')}">` : `<div class="list-item-poster"></div>`;
     return `<div class="list-item-row" draggable="true" data-idx="${i}"
         ondragstart="listDragStart(event,${i})"
@@ -6328,6 +6329,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const el=document.getElementById(id); if(el) el.addEventListener('click',()=>el.classList.toggle('checked'));
   });
 
+const EMBEDDED_LISTS = [{"name":"Top MCU Movies","desc":"","items":[299534,299536,284053,99861,271110,100402,24428,1726,10138,68721,315635,102899,284054,363088,293660,383498,284052,118340,566525,617126,10195,986056,634649,1771,299537,429617,497698,505642,283995,447365,533535,822119,1724,76338,453395,616037,640146,524434,609681]},{"name":"Top MCU Shows","desc":"","items":[61889,84958,92749,202555,198178,88396,85271,67178,551267,88329,38472,62127,92782,92783,138503,62126,114472,138505,61550,138502,91363,114471,138501,122226,241388,1403]},{"name":"Top Animes","desc":"","items":[46260,31910,95479,60572,67667,13916,70881]},{"name":"Top Musicals","desc":"","items":[556574,537116]},{"name":"Top Animated Shows","desc":"","items":[246,4686,1877,51817,67667,38693,1769,2604,4630,34391,2129,46922,6040,31109,327323,33880,95557,60625,456,1434,32726,2122]},{"name":"Crime Shows To Watch","desc":"","items":[219937,1405,131927,259909,78191,91875,46952,46786,62560,218347,39852,1436,1426,72597,66023,70485,73107,60622,1414,41889,93544,61986,67744,75939,72750,4057,4614,79744,49010,45094,46648,113988,81354,94028,40008,286801]},{"name":"My Comfort Shows","desc":"","items":[57243,202555,71712,66788,1408,195670,123192,92749,84958,46952,2288,291507,2038,78191,1405,246,33880,77169,37680,75006,71728,1418,100883,298618,4686,1892,1877,"Scorpion","Wayne","Ozark",208736,87739,62710],"rebuilt":"v2"},{"name":"Shows To Watch Soon","desc":"","items":[84661,64464,71116,244447,294607,"Adolescence",246386,117488,63247,95396,62560,"Echoes",80307,75939,70485,285322,"The Jetty","Surface","Black Doves","The Copenhagen Test",60948,"The Midnight Club",124364,81354,"The Death of Bunny Munro","Long Bright River",10149,247723,222766,"Lioness",72750,111803,207863,"Legion","3 Body Problem",125988,69478,"The Testaments",4607,79696,"Heroes",46896,79242,129418,"Messiah",62417,1423191,108171,120998,277439,108181,"The Last Thing He Told Me",285807,278624,254420,250988,171802,71912,"The Sandman",60574,"Slow Horses","How to Get Away with Murder",48866,1622,85552,"Harrow",60708,"Gotham Knights",89572,1548004,"Sneaky Pete","Inventing Anna",15621,136315,111141,71715,96677,65495,308007,331482,258165,"Dickinson","Anne with an E",252751,248830,"Sweet Tooth","The Kicks","Tiny Beautiful Things",2973,"MIA",299939,"Friday the 13th prequel series","Dexter franchise",78191,46786,9740,286801,113988,218347,49010,45094,94028,"Manhunt: Unabomber",72597,66023,4057,1426,46648,60622,46952,61986,1414,41889,1436,91875,67744,73107,"The Alienist",7583,"Mr. Inbetween","Memory of a Killer",4614],"rebuilt":"v2"},{"name":"Christmas Movies To Watch","desc":"","items":[771,772,360920,8871,10719,11395,9021,13767,5255,845781,"Krampus",632856,"The Christmas Chronicles","The Christmas Chronicles 2","A Christmas Story",745948,562,1573,"The Night Before",1201640,5994,33871,295151,802217,450322,5236,663712,1034541],"rebuilt":"v2"},{"name":"Halloween Movies To Watch","desc":"","items":[948,11281,10676,11357,11361,10987,11675,11442,"Halloween",610253,616820,4488,9725,9728,9730,9731,10225,10281,10283,10285,11470,6466,377,10014,10072,10131,10160,11284,11596,"The Texas Chain Saw Massacre","The Texas Chainsaw Massacre 2",25018,16780,9373,10781,76617,300665,"Texas Chainsaw Massacre",10585,11186,11187,11932,11249,167032,393345,176,215,214,663,11917,22804,41439,298250,"Spiral: From the Book of Saw",951491,"The Evil Dead","Evil Dead II","Army of Darkness",109428,713704,49018,91586,"Insidious: Chapter 3","Insidious: The Last Key",614479,9532,9358,9286,19912,55779,574475,"Scream 2","Scream 3","Scream 4","Scream","Scream VI",1159559,"Trick 'r Treat",663712,1034541,1071215,949423,532408,310131,593643,19994,745,2667,"The Conjuring","The Ring","The Grudge","The Cabin in the Woods",694,539,"The Exorcist","Paranormal Activity",447332,"Get Out",346364,474350,"Sleepy Hollow","Ghostbusters","Ghostbusters II","Beetlejuice","The Addams Family","Addams Family Values","Hocus Pocus","Hocus Pocus 2","The Nightmare Before Christmas","Coraline","Corpse Bride","Casper","Monster House","The Witches","Frankenweenie","Hotel Transylvania","Halloweentown",617505,"Scary Movie",4248,4256,4257,4258,"Scary Movie 6",747,643586,274854,37686,601,"The Craft","Practical Magic","The Rocky Horror Picture Show","Clue","Gremlins","The Monster Squad","The Haunted Mansion","Fun Size","Scooby-Doo","Scoob!","It's the Great Pumpkin, Charlie Brown","Fear Street 1","Fear Street 2","Fear Street 3",456,"The Simpsons S2E3 — Treehouse of Horror","The Simpsons S3E7 — Treehouse of Horror II","The Simpsons S4E5 — Treehouse of Horror III","The Simpsons S5E5 — Treehouse of Horror IV","The Simpsons S6E6 — Treehouse of Horror V","The Simpsons S7E6 — Treehouse of Horror VI","The Simpsons S8E1 — Treehouse of Horror VII","The Simpsons S9E4 — Treehouse of Horror VIII","The Simpsons S10E4 — Treehouse of Horror IX","The Simpsons S11E4 — Treehouse of Horror X","The Simpsons S12E1 — Treehouse of Horror XI","The Simpsons S13E1 — Treehouse of Horror XII","The Simpsons S14E1 — Treehouse of Horror XIII","The Simpsons S15E1 — Treehouse of Horror XIV","The Simpsons S16E1 — Treehouse of Horror XV","The Simpsons S17E4 — Treehouse of Horror XVI","The Simpsons S18E4 — Treehouse of Horror XVII","The Simpsons S19E5 — Treehouse of Horror XVIII","The Simpsons S20E4 — Treehouse of Horror XIX","The Simpsons S21E4 — Treehouse of Horror XX","The Simpsons S22E4 — Treehouse of Horror XXI","The Simpsons S23E3 — Treehouse of Horror XXII","The Simpsons S24E2 — Treehouse of Horror XXIII","The Simpsons S25E2 — Treehouse of Horror XXIV","The Simpsons S26E4 — Treehouse of Horror XXV","The Simpsons S27E5 — Halloween of Horror","The Simpsons S27E6 — Treehouse of Horror XXVI","The Simpsons S28E4 — Treehouse of Horror XXVII","The Simpsons S29E4 — Treehouse of Horror XXVIII","The Simpsons S30E4 — Treehouse of Horror XXIX","The Simpsons S31E4 — Treehouse of Horror XXX","The Simpsons S32E4 — Treehouse of Horror XXXI","The Simpsons S33E3 — Treehouse of Horror XXXII","The Simpsons S34E5 — Not It","The Simpsons S34E6 — Treehouse of Horror XXXIII","The Simpsons S35E5 — Treehouse of Horror XXXIV","The Simpsons S36E5 — Treehouse of Horror XXXV","The Simpsons S36E7 — Simpsons Wicked This Way Comes","The Simpsons S37E3 — Treehouse of Horror XXXVI",1434,"Family Guy S4E26 — Petergeist","Family Guy S9E1 — And Then There Were Fewer","Family Guy S9E4 — Halloween on Spooner Street","Family Guy S10E3 — Screams of Silence: The Story of Brenda Q","Family Guy S11E2 — Ratings Guy","Family Guy S12E3 — Quagmire's Quagmire","Family Guy S14E4 — Peternormal Activity","Family Guy S16E13 — V Is for Mystery","Family Guy S20E3 — Must Love Dogs","Family Guy S21E6 — Happy Holo-ween","Family Guy S23E1 — A Little Fright Music","Family Guy S24E2 — Pumpkin Spice Girls",2190,"South Park S1E7 — Pinkeye","South Park S2E15 — Spookyfish","South Park S3E10 — Korn's Groovy Pirate Ghost Mystery","South Park S10E11 — Hell on Earth 2006","South Park S16E12 — A Nightmare on Face Time","South Park S17E4 — Goth Kids 3: Dawn of the Posers","South Park S21E6 — Sons A Witches","South Park S22E5 — The Scoots","South Park S23E5 — Tegridy Farms Halloween Special","South Park S28E2 — The Woman in the Hat",2316,"The Office (U.s.) S2E5 — Halloween","The Office (U.s.) S5E6 — Employee Transfer","The Office (U.s.) S6E8 — Koi Pond — deleted Halloween/Haunted House cold-open material","The Office (U.s.) S7E6 — Costume Contest","The Office (U.s.) S8E5 — Spooked","The Office (U.s.) S9E5 — Here Comes Treble",1892,"The Fresh Prince of Bel-Air S1E8–E9 — Someday Your Prince Will Be in Effect (Parts 1 & 2)","The Fresh Prince of Bel-Air S4E7 — Hex and the Single Guy",2038,"Drake & Josh S3E16 — Alien Invasion","MINDHUNTER — SEASON 2",123192],"rebuilt":"v2"},{"name":"Things I Want To Watch with Anton","desc":"","items":[1771,"Agent Carter",299537,1726,10138,1724,10195,24428,76338,68721,100402,118340,283995,99861,102899,271110,497698,284054,315635,284052,284053,363088,299536,299534,85271,88396,84958,566525,524434,634649,453395,616037,505642,640146,447365,609681,22,58,285,1865,166426,57243,246,"All Harry Potter Movies",2038,2059,6637,39254,577922,"Rush Hour Movies",87739,14869,72559,566986,197373,71712,272,155,49026,980489,"Ballerina",1892,245891,72710,603,27205,157336,411,2454,10140,1241982,"Baby Driver",123192,75006,"All Transformers movies",298618,807,37799,"Ted Movies","Now You See Me Movies",66788,"American Psycho","Fast and Furious Movies",1405],"rebuilt":"v2"},{"name":"Animes I Want To Watch (2)","desc":"Imported from Animes I Want To Watch.txt","items":[31910,70881,95479,127532,30984,"My Hero Academy",46298,111110,43418,85937,1429,12971,351460,19544,114410,320905,231003,63926,30991,240411,235930,120089,207468,61374,62110,63972,76121,73223,105009,31724,256044,196950,12598,37863,88803,61459,890,21729,61223,123876,62273,213402,64706,37305,218843,256721,35935,105248,86031,94404,131041,249907,60572,45950,284445,207332,64070,"Fire Force"],"rebuilt":"v2"},{"name":"Things I Want To Watch With Josh and Jake","desc":"Imported from Things I Want To Watch With Josh and Jake.txt","items":[95557,1771,"Agent Carter",299537,1726,10138,1724,10195,24428,76338,68721,100402,118340,283995,99861,102899,271110,497698,284054,315635,284052,284053,363088,299536,299534,85271,88396,84958,566525,524434,634649,453395,616037,505642,640146,447365,609681,22,58,285,1865,166426,57243,246,"All Harry Potter Movies",2038,2059,6637,39254,577922,83867,"Ashoka",114479,60554,4194,"Rush Hour Movies",238,1398,113988,87739,1396,14869,72559,566986,60574,197373,532408,71712,"Halloween Movies","Texas Chainsaw Massacre Movies","Friday The 13th Movies",889737,2316,272,155,49026,1034541,980489,"Ballerina",1892,245891,72710,603,27205,"Ford v Ferrari",46786,338985,411,2454,10140,695721,70160,101299,131631,131634,1399,1241982,"Baby Driver",66732,123192,75006,"All Transformers movies",9718,6977,273248,106646,71694,298618,"The Town","funny games",604079,37799,744,"Ted Movies","Now You See Me Movies",1061474,1233413,9635,1402,"Phone Booth",194662,"Coherence",44115,"The Man From Earth",619264,"12 Angry Men",60059,66788,"American Psycho","Fast and Furious Movies","The Purge Movies",95396,617505,42009],"rebuilt":"v2"}];
 const EMBEDDED = [
 {"type":"📺","title":"Invincible","platform":"Prime Video","watching":false,"rewatching":false,"people":[],"find":false,"unreleased":false,"simklId":1151762,"tmdbId":95557,"year":"2021","poster":"/4tblBrslcKSifMVZ3TmtT2ukMor.jpg","seasons":5,"episodes":32,"mpaa":null,"genres":["Animation","Drama","Sci-Fi & Fantasy","Action & Adventure"]},
 {"type":"📺","title":"Daredevil","platform":"Disney+","watching":false,"rewatching":true,"people":[],"find":false,"unreleased":false,"simklId":61933,"tmdbId":61889,"year":"2015","poster":"/AHuTZgNFWP4JHMBLbHkMbZLjQJD.jpg","seasons":3,"episodes":39,"mpaa":null,"genres":["Action & Adventure","Drama","Crime"]},
@@ -6336,7 +6338,7 @@ const EMBEDDED = [
 {"type":"🎥","title":"Pirates of The Caribbean: The Curse of the Black Pearl","platform":"Disney+","watching":false,"rewatching":true,"people":[],"find":false,"unreleased":false,"simklId":53100,"tmdbId":22,"year":"2003","poster":"/kvDwL2gTf6yxujbsWbsGQB3Z9Wa.jpg","runtime":143,"mpaa":null,"genres":["Adventure","Fantasy","Action"]},
 {"type":"🎥","title":"Pirates of The Caribbean: Dead Man's Chest","platform":"Disney+","watching":false,"rewatching":true,"people":[],"find":false,"unreleased":false,"simklId":53118,"tmdbId":58,"year":"2006","poster":"/uXEqmloGyP7UXAiphJUu2v2pcuE.jpg","runtime":151,"mpaa":null,"genres":["Adventure","Fantasy","Action"]},
 {"type":"🎥","title":"Pirates of The Caribbean: At World's End","platform":"Disney+","watching":false,"rewatching":true,"people":[],"find":false,"unreleased":false,"simklId":53516,"tmdbId":285,"year":"2007","poster":"/jGWpG4YhpQwVmjyHEGkxEkeRf0S.jpg","runtime":169,"mpaa":null,"genres":["Adventure","Fantasy","Action"]},
-{"type":"🎥","title":"Pirates of The Caribbean: On Strange Tides","platform":"Disney+","watching":false,"rewatching":true,"people":[],"find":false,"unreleased":false,"tmdbId":1865,"year":"2011","poster":"/9F1gX5GWIi2JvxjwCHKY2VPSiEU.jpg","runtime":136,"genres":["Adventure","Fantasy","Action"]},
+{"type":"🎥","title":"Pirates of The Caribbean: On Stranger Tides","platform":"Disney+","watching":false,"rewatching":true,"people":[],"find":false,"unreleased":false,"tmdbId":1865,"year":"2011","poster":"/9F1gX5GWIi2JvxjwCHKY2VPSiEU.jpg","runtime":136,"genres":["Adventure","Fantasy","Action"]},
 {"type":"🎥","title":"Pirates of The Caribbean: Dead Men Tell No Tales","platform":"Disney+","watching":false,"rewatching":true,"people":[],"find":false,"unreleased":false,"simklId":259684,"tmdbId":166426,"year":"2017","poster":"/6lAPOAFYFWIO3SQRemEY2wInQMC.jpg","runtime":129,"mpaa":null,"genres":["Adventure","Action","Fantasy"]},
 {"type":"📺","title":"Doctor Who","platform":"HBO MAX","watching":true,"rewatching":true,"people":["Josh","Ari","Brooklin"],"find":false,"unreleased":false,"simklId":8530,"tmdbId":57243,"year":"2005","poster":"/m6G92osOtSeXwjSfL21jZCUOvxe.jpg","seasons":13,"episodes":153,"mpaa":null,"genres":["Action & Adventure","Drama","Sci-Fi & Fantasy"]},
 {"type":"🎥","title":"Avatar the Last Airbender","platform":"Netflix","watching":false,"rewatching":true,"people":["Brent"],"find":false,"unreleased":false,"simklId":1919383,"tmdbId":980431,"year":"2026","poster":"/29Jdsak3SrwGds5k1t43kH6Khed.jpg","runtime":99,"mpaa":null,"genres":["Animation","Action","Adventure","Fantasy"]},
@@ -7701,6 +7703,7 @@ const EMBEDDED = [
   // Ensure all rewatching entries are also marked watched
   DATA.forEach(e => { if (e.rewatching) e.watched = true; });
   loadLists();
+  if (localStorage.getItem('wl_lists_v1') === null && EMBEDDED_LISTS.length) { LISTS = JSON.parse(JSON.stringify(EMBEDDED_LISTS)); saveLists(); }   // your lists ship with the app; never overwrites lists a browser already has
   loadTraktAuth();
   if (loadSimklAuth()) {
     showAuthState('connected');
@@ -8089,7 +8092,7 @@ async function wlEnrich(list,fresh){wlQ.push(...list.map(e=>[e,fresh]));if(wlRun
 function wlClean(t){return t.replace(/\s*\([^)]*\)/g,'').replace(/\s+S\d+\b.*$/i,'').replace(/\s+\d+x\d+.*$/,'').trim()||t;}
 function uvSyncWL(us){if(!DATA.length)return;const added=[];
   us.forEach(u=>uvItems(u).forEach(it=>{if(uvFind(it)>=0)return;const clean=wlClean(it.title),n=uvNorm(clean),yr=parseInt(it.r)||0;
-    if(DATA.some(e=>uvNorm(e.title)===n&&((yr&&Math.abs((parseInt(e.year)||0)-yr)<=1)||(it.type==='T'&&e.type==='📺'))))return;
+    if(DATA.some(e=>uvNorm(e.title)===n&&((yr&&Math.abs((parseInt(e.year)||0)-yr)<=1)||(it.type==='T'&&e.type==='📺')||!yr)))return;   /* yearless universe items match an existing same-title entry, so they aren't re-added on every load */
     const s=UV.st[it.id]||{};const e={type:it.type==='T'?'📺':'🎥',title:clean,platform:'',watching:!!s.watching,rewatching:!!s.rewatching,watched:!!(s.watched||s.rewatching),people:[],find:!!s.find,unreleased:!!(s.unreleased||it.fl.includes('U')||!yr),tmdbId:null,year:yr?String(yr):'',poster:UV.ps[it.id]||'',genres:[],mpaa:null};
     DATA.push(e);added.push(e);delete UV.st[it.id];}));
   if(added.length){uvSave();saveLocal();render();wlEnrich(added,true);showToast(added.length+' universe title'+(added.length>1?'s':'')+' added to your watchlist','ok');}}
@@ -8139,7 +8142,7 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
 
   // 1) "New version available" banner (polls this page's ETag / Last-Modified)
   let base = null;
-  async function sig() { try { const r = await fetch(location.pathname, {method: 'HEAD', cache: 'no-store'}); return r.headers.get('etag') || r.headers.get('last-modified') || r.headers.get('content-length'); } catch (e) { return null; } }
+  async function sig() { if (location.protocol === 'file:') return null; try { const r = await fetch(location.pathname, {method: 'HEAD', cache: 'no-store'}); return r.headers.get('etag') || r.headers.get('last-modified') || r.headers.get('content-length'); } catch (e) { return null; } }
   async function chk() {
     const s = await sig(); if (!s) return;
     if (base === null) { base = s; return; }
@@ -8193,7 +8196,7 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
     const top = R.slice().sort((a, b) => b.rating - a.rating).slice(0, 10);
     const tile = (v, l) => `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center"><div style="font-size:1.7rem;font-weight:700;color:var(--accent)">${v}</div><div style="font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">${l}</div></div>`;
     pgEl.innerHTML = `<div style="display:flex;gap:.5rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap"><b style="font-size:1.1rem">🎁 Wrapped</b><select onchange="setWrappedYear(this.value)" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:.35rem .6rem"><option value="all"${WY === 'all' ? ' selected' : ''}>All time</option>${yrs.map(y => `<option${WY === y ? ' selected' : ''}>${y}</option>`).join('')}</select><span style="color:var(--muted);font-size:.75rem">grouped by release year</span></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.8rem;margin-bottom:1rem">${tile(L.length, 'Entries')}${tile(W.length, 'Watched')}${tile(hrs + 'h', 'Hours watched')}${tile(avg, 'Avg rating')}${tile(L.filter(e => e.review).length, 'Reviews')}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.8rem;margin-bottom:1rem">${tile(L.length, 'Entries')}${tile(W.length, 'Watched')}${tile(hrs + 'h', 'Hours watched')}${tile(avg, 'Avg rating')}${tile(L.filter(e => e.review).length, 'Reviews')}${tile(L.reduce((a, e) => a + Math.max(0, ((e.views || []).length) - 1), 0), 'Rewatches')}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.8rem">
         ${card('Top rated', top.length ? top.map((e, i) => `<div style="display:flex;gap:.6rem;align-items:center;margin:.3rem 0;font-size:.82rem"><span style="color:var(--muted);width:18px">${i + 1}</span><span style="flex:1">${escHtml(e.title)}</span><span style="color:var(--accent)">${e.rating}/10</span></div>`).join('') : '<span style="color:var(--muted)">No ratings yet</span>')}
         ${card('Rating spread', bars(dist, 'var(--accent)'))}
@@ -8229,6 +8232,11 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
 </script>
 <style id="wlAddon2Css">
 .wl-note{font-size:.68rem;color:var(--accent2);margin-top:.15rem;font-weight:400}
+.dot-rewatched{background:#22d3ee}.wl-rw{font-size:.68rem;color:#22d3ee;margin-top:.15rem;font-weight:400}.wl-rwbtn{opacity:.85}
+#ckRewatched.checked{background:rgba(34,211,238,.15);border-color:#22d3ee;color:#22d3ee}
+.vw-row{display:flex;gap:.4rem;align-items:center;margin:.3rem 0}.vw-lab{min-width:86px;font-size:.74rem;color:var(--muted)}
+.vw-row input{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:.35rem .5rem;font:inherit;font-size:.8rem}.vw-row .vw-rating{width:80px!important;flex:0 0 80px}.vw-row .vw-date{flex:1 1 auto;width:auto!important;min-width:120px}
+.vw-del{background:none;border:0;color:var(--muted);cursor:pointer;font-size:.85rem;padding:.2rem .4rem}
 .wl-seg{display:flex;gap:.4rem;margin:.2rem 0 .8rem}
 .wl-seg button,.wl-chip{background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:.45rem 1rem;cursor:pointer;font:inherit;font-size:.82rem}
 .wl-seg button.on{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
@@ -8254,6 +8262,10 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
   const key = e => String(e.tmdbId || e.title);
   const entryByKey = k => DATA.find(e => key(e) === String(k));
 
+  // title corrections for data already saved in your browser (and lists that reference them by title); runs after the saved data has loaded
+  const TITLE_FIXES = {'Pirates of The Caribbean: On Strange Tides': 'Pirates of The Caribbean: On Stranger Tides'};
+  function fixTitles() { let n = 0; DATA.forEach(e => { if (TITLE_FIXES[e.title]) { e.title = TITLE_FIXES[e.title]; n++; } }); LISTS.forEach(L => { L.items = L.items.map(k => TITLE_FIXES[k] || k); }); if (n) { saveLocal(); saveLists(); render(); } return n; }
+  fixTitles(); setTimeout(fixTitles, 600); setTimeout(fixTitles, 2000);
   // ---- 1) Watched kept separate from the main watchlist ----
   let VIEW = localStorage.getItem('wl_view') || 'main';
   const inWatched = e => !!e.watched;                                   // Watched list = everything marked watched
@@ -8264,6 +8276,7 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
     const era = document.getElementById('filterEra'); if (era && era.value) a = a.filter(e => e.year);   // fix: entries with no year no longer pass every era filter
     const so = document.getElementById('sortSelect').value;
     if (so === 'az' || so === 'za') { const k = e => e.title.replace(/^[^\p{L}\p{N}]+/u, ''); a = a.slice().sort((x, y) => k(x).localeCompare(k(y), undefined, {sensitivity: 'base'}) * (so === 'za' ? -1 : 1)); }   // fix: emoji-prefixed titles sort by name
+    if (filters.status === 'rewatched') return a.filter(e => e.rewatched);
     if (filters.status === 'watched') return a; return a.filter(e => VIEW === 'watched' ? inWatched(e) : inMain(e));
   };
   const seg = document.createElement('div'); seg.className = 'wl-seg'; seg.id = 'wlSeg';
@@ -8310,26 +8323,33 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
   const LEAD = /^[^\p{L}\p{N}"'“]+/u;
   const NUMRE = /^(\d+)(?:[.)]\s*|[\s:\-]+)(\S.*)$/;
   const TYPEEMO = ['🎥', '📺', '🎌'];
-  const legendFix = l => { if (!l.includes('=')) return l; const i = l.lastIndexOf('Rewatching'); return i >= 0 ? l.slice(i + 10).trim() : ''; };   // "⭐=Watching, 🟩=Rewatching⭐🟩2 Foo" keeps "⭐🟩2 Foo"
-  const clean = l => { let year = null, m; l = l.replace(/^[\s\-*•]+/, '').replace(/\(FIND[^)]*\)/ig, '').replace(LEAD, '').replace(/\*\*/g, '').trim(); const full = l; while ((m = l.match(/\s*\(([^()]*)\)\s*$/))) { if (/^(19|20)\d\d$/.test(m[1].trim())) year = m[1].trim(); else break; l = l.slice(0, m.index); } return {title: l.trim(), full, year}; };
+  const legendFix = l => { if (!l.includes('=')) return l; const i = Math.max(l.lastIndexOf('Rewatching'), l.lastIndexOf('Rewatched')); if (i < 0) return ''; const rest = l.slice(i + (l.startsWith('Rewatched', i) ? 9 : 10)).trim(); return /^[,;]/.test(rest) ? '' : rest; };   // "⭐=Watching, 🟩=Rewatching⭐🟩2 Foo" keeps "⭐🟩2 Foo"
+  const clean = l => { let year = null, m; l = l.replace(/^[\s\-*•]+/, '').replace(/\(FIND[^)]*\)/ig, '').replace(LEAD, '').replace(/\*\*/g, '').trim(); let full = l; while ((m = l.match(/\s*\(([^()]*)\)\s*$/))) { if (/^(19|20)\d\d$/.test(m[1].trim())) year = m[1].trim(); else break; l = l.slice(0, m.index); } l = l.trim(); const al = ALIASES[nk(l)]; if (al) { l = al; full = al; } return {title: l, full, year, yx: !!year}; };   // yx = the year was written explicitly, e.g. "Halloween (2018)"
+  const NUMW = {i: 1, ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10};
+  const nkn = s => nk(String(s || '').replace(/\b(?:ii|iii|iv|vi|vii|viii|ix|one|two|three|four|five|six|seven|eight|nine|ten)\b/gi, m => NUMW[m.toLowerCase()]));   // "Part VII" = "Part 7" = "Part Seven"
+  const ALIASES = Object.assign({atla: 'Avatar the Last Airbender', tlok: 'The Legend of Korra', f1: 'F1 Movie', marvelsdaredevil: 'Daredevil', snakeeyesgijoeorigins: 'Snake Eyes', clonewarsshow: 'Star Wars: The Clone Wars', piratesofthecaribbeanonstrangetides: 'Pirates of The Caribbean: On Stranger Tides', tbbt: 'The Big Bang Theory', tfoba: 'The Fresh Prince of Bel-Air', tfpoba: 'The Fresh Prince of Bel-Air'}, ls('wl_aliases', {}));
   const ep = t => /^S\d+E\d+/i.test(t);
   const heading = t => /\p{L}/u.test(t) && t === t.toUpperCase() && !/[a-z]/.test(t) && t.length >= 3 && !/\d/.test(t);
-  const stripThe = k => k.replace(/^(the|a|an)(?=.{4})/, '');
+  const yok = (e, y) => !(y && e.year && Math.abs(+e.year - +y) > 1);   // a different year means a different film (Halloween 1978 vs 2018)
+  const stripThe = k => String(k || '').replace(/^(the|a|an)(?=.{4})/, '');
   let IDX = null, NKS = [];
-  const buildIdx = () => { IDX = new Map(); NKS = DATA.map(e => nk(e.title)); DATA.forEach((e, i) => { [NKS[i], stripThe(NKS[i])].forEach(k => { if (!k) return; if (!IDX.has(k)) IDX.set(k, []); if (!IDX.get(k).includes(e)) IDX.get(k).push(e); }); }); };
+  const buildIdx = () => { IDX = new Map(); NKS = DATA.map(e => nkn(e.title)); DATA.forEach((e, i) => { [NKS[i], stripThe(NKS[i])].forEach(k => { if (!k) return; if (!IDX.has(k)) IDX.set(k, []); if (!IDX.get(k).includes(e)) IDX.get(k).push(e); }); }); };
   function lev(a, b, max) { if (Math.abs(a.length - b.length) > max) return max + 1; let prev = Array.from({length: b.length + 1}, (_, i) => i); for (let i = 1; i <= a.length; i++) { const cur = [i]; let rowMin = i; for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < rowMin) rowMin = cur[j]; } if (rowMin > max) return max + 1; prev = cur; } return prev[b.length]; }
   function findEntry(r) {
-    const keys = [nk(r.title), nk(r.full), nk(r.title.replace(/\s*\([^()]*\)\s*$/, ''))].filter(Boolean);
-    for (const k0 of keys) for (const k of [k0, stripThe(k0)]) { const c = IDX.get(k); if (c) return c.find(e => r.year && String(e.year) === r.year) || c[0]; }
-    const k0 = stripThe(keys[0] || ''); if (k0.length >= 6) { const hits = DATA.filter((e, i) => stripThe(NKS[i]).startsWith(k0)); if (hits.length === 1) return hits[0]; }
-    if (k0.length >= 8) { const max = Math.max(1, Math.floor(k0.length * .08)); let best = null, bd = max + 1, tie = false; DATA.forEach((e, i) => { const d = lev(k0, stripThe(NKS[i]), max); if (d < bd) { bd = d; best = e; tie = false; } else if (d === bd && d <= max && best !== e) tie = true; }); if (best && !tie && bd <= max) return best; }
+    const parts = r.title.split(/\s+\/\s+/);   // "Saw 3D / Saw: The Final Chapter" → try each side
+    const keys = [nkn(r.title), nkn(r.full), nkn(r.title.replace(/\s*\([^()]*\)\s*$/, '')), ...(parts.length > 1 ? parts.map(nkn) : [])].filter(Boolean);
+    for (const k0 of keys) for (const k of [k0, stripThe(k0)]) { const c = (IDX.get(k) || []).filter(e => yok(e, r.yx ? r.year : null)); if (c.length) return c.find(e => r.year && String(e.year) === r.year) || c[0]; }
+    const k0 = stripThe(keys[0] || ''); const ck = (e, i) => stripThe(NKS[i] != null ? NKS[i] : nkn(e.title)), fuzzyOk = e => !isG(e) && yok(e, r.yx ? r.year : null);   // fuzzy never targets a group placeholder
+    if (k0.length >= 6) { const hits = DATA.filter((e, i) => fuzzyOk(e) && ck(e, i).startsWith(k0) && !/^\d/.test(ck(e, i).slice(k0.length))); if (hits.length === 1) return hits[0]; }   // "Final Destination" must not match "Final Destination 2"
+    if (k0.length >= 8) { const max = Math.max(1, Math.floor(k0.length * .08)); let best = null, bd = max + 1, tie = false; const dig = k0.replace(/\D/g, ''); DATA.forEach((e, i) => { if (!fuzzyOk(e)) return; const c = ck(e, i); if (c.replace(/\D/g, '') !== dig) return; const d = lev(k0, c, max);   // sequels differ by digits, so never fuzzy-match across them
+       if (d < bd) { bd = d; best = e; tie = false; } else if (d === bd && d <= max && best !== e) tie = true; }); if (best && !tie && bd <= max) return best; }
     return null;
   }
   function parseTxt(raw, fname) {
     const L = raw.split(/\r?\n/).map(l => l.trim());
     const base = fname.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').replace(/\bI ve\b/, "I've").trim() || 'Imported list';
     // A) text copied from this app's own table: "12⏎🎥⏎Title⏎2005 · 2h 20m …"
-    const app = []; for (let i = 0; i < L.length - 2; i++) if (/^\d+$/.test(L[i]) && TYPEEMO.includes(L[i + 1])) { const m = (L[i + 3] || '').match(/^(\d{4})\b/); app.push({title: L[i + 2].replace(LEAD, '').trim(), full: L[i + 2].replace(LEAD, '').trim(), year: m ? m[1] : null}); }
+    const app = []; for (let i = 0; i < L.length - 2; i++) if (/^\d+$/.test(L[i]) && TYPEEMO.includes(L[i + 1])) { const m = (L[i + 3] || '').match(/^(\d{4})\b/); const r = clean(L[i + 2]); r.year = m ? m[1] : r.year; r.yx = false; app.push(r); }
     if (app.length >= 10) return {name: base, rows: app.filter(r => r.title), skipped: 0};
     // B) markdown tables pasted from a chat: use only rows whose first cell is a number
     const tab = []; L.filter(l => l.startsWith('|')).forEach(l => { const c = l.split('|').slice(1, -1).map(x => x.trim()); if (/^\d+$/.test(c[0] || '') && c[1]) { const r = clean(c[1].replace(/\s+[—–]\s+.*$/, '')); if (r.title) tab.push(r); } });
@@ -8342,7 +8362,12 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
     if (lines.length >= 3 && !isNum(lines[0]) && lines.slice(1).filter(isNum).length >= (lines.length - 1) * .5) name = lines.shift().replace(LEAD, '').replace(/[:\-–—]+$/, '').trim();
     const numbered = lines.filter(isNum).length >= lines.length * .6;
     const rows = []; let skipped = 0;
-    lines.forEach(l => { let s = strip(l); const m = s.match(NUMRE); if (m && (numbered || /^\d+[.)]/.test(s))) s = m[2]; const r = clean(s); if (!r.title || /^\d+[.)]?$/.test(r.title)) return; if (ep(r.title)) { skipped++; return; } r.head = !m && heading(r.title.replace(/^[^\p{L}]+/u, '')); rows.push(r); });
+    let curShow = null; const cap = t => t.toLowerCase().replace(/(^|[\s(\-])([a-z])/g, (x, a, b) => a + b.toUpperCase()).replace(/\b(Of|The|And|In|On|A)\b(?!$)/g, w => w.toLowerCase()).replace(/^./, c => c.toUpperCase());
+    lines.forEach(l => { let s = strip(l); const m = s.match(NUMRE); if (m && (numbered || /^\d+[.)]/.test(s))) s = m[2]; const r = clean(s); if (!r.title || /^\d+[.)]?$/.test(r.title)) return;
+      r.head = !m && heading(r.title.replace(/^[^\p{L}]+/u, ''));
+      if (r.head) { const h = r.title.replace(/^[^\p{L}]+/u, ''); curShow = /EPISODES|^MOVIES?$/i.test(h) ? null : cap(h); rows.push(r); return; }
+      if (ep(r.title)) { if (curShow) { r.title = curShow + ' ' + r.title; r.full = r.title; } r.ep = true; }   // episodes are kept as list items, under their show
+      rows.push(r); });
     return {name: name || base, rows, skipped};
   }
   function pickModal(title, intro, rows, btn) {
@@ -8354,22 +8379,107 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
     });
   }
   const newEntry = (title, year) => ({type: '?', title, platform: '', watching: false, rewatching: false, completed: false, people: [], find: false, unreleased: false, rating: 0, poster: '', tmdbId: null, year: year || undefined});
+  // ---- 3c) Group entries ("Matrix Movies") are placeholders: replace them with the real films ----
+  // A group is: a title containing the word "Movies" (e.g. "Matrix Movies", "All MCU Movies and Shows in timeline order"), or a franchise name you flagged ("Scary Movie")
+  const GNAMES = () => new Set(['Scary Movie', ...ls('wl_group_names', [])].map(nk));
+  const groupName = (t, hasYear) => {
+    t = String(t || '').replace(/\(FIND[^)]*\)/ig, '').replace(LEAD, '').trim();
+    if (!hasYear && GNAMES().has(nk(t))) return t;   // a flagged name with a year, like "Scary Movie (2000)", is the real film
+    const m = t.match(/^(?:all\s+)?(.+?)\s+movies\b/i); return m ? m[1].replace(/^the\s+/i, '').trim() : null;
+  };
+  const isG = e => !e.fromGroup && !!groupName(e.title);   // entries created by an expansion are real films, never groups again
+  const universeFor = name => { const n = toks(name); if (!n.length) return null; return (typeof UNIVERSES !== 'undefined' ? UNIVERSES : []).find(u => u.id === nk(name) || n.every(w => toks(u.name).includes(w))) || null; };
+  const toks = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').split(/[^a-z0-9]+/).filter(w => w && !['the', 'a', 'an', 'of', 'and'].includes(w));
+  const belongs = (title, name) => { const a = toks(name), b = toks(title); if (!a.length) return false; return a.length === 1 ? b[0] === a[0] : a.every(w => b.includes(w)); };
+  const TM = 'https://api.themoviedb.org/3';
+  const tj = async p => { const r = await fetch(`${TM}${p}${p.includes('?') ? '&' : '?'}api_key=${TMDB_KEY}`); if (!r.ok) throw new Error(r.status); return r.json(); };
+  async function tmdbParts(entry, name) {
+    let cid = null;
+    try { if (entry && entry.tmdbId && entry.type === '🎥') { const d = await tj('/movie/' + entry.tmdbId); cid = d.belongs_to_collection && d.belongs_to_collection.id; } } catch (e) {}
+    try { if (!cid) { const s = await tj('/search/collection?query=' + encodeURIComponent(name)); cid = s.results && s.results[0] && s.results[0].id; } } catch (e) {}
+    if (!cid) return null;
+    try { const c = await tj('/collection/' + cid); return (c.parts || []).map(p => ({title: p.title, year: (p.release_date || '').slice(0, 4), tmdbId: p.id, poster: p.poster_path || '', released: !!p.release_date && new Date(p.release_date) <= new Date()})).sort((a, b) => (a.year || '9999').localeCompare(b.year || '9999')); } catch (e) { return null; }
+  }
+  async function membersFor(entry, name) {
+    const parts = await tmdbParts(entry, name); if (parts && parts.length >= 2) return parts;
+    // offline / no collection: use the films your lists name (needs at least one list title to be trusted)
+    const seen = new Set(), kn = ls('wl_known_titles', []).filter(k => belongs(k.title, name) && !groupName(k.title, !!k.year) && !seen.has(nkn(k.title)) && seen.add(nkn(k.title)));
+    const have = DATA.filter(e => e !== entry && !isG(e) && belongs(e.title, name) && !seen.has(nkn(e.title)));
+    if (!kn.length || kn.length + have.length < (toks(name).length === 1 ? 3 : 2)) return null;
+    return kn.map(k => ({title: k.title, year: k.year || '', tmdbId: null, poster: '', released: true}));
+  }
+  const mkEntry = (p, base) => ({fromGroup: true, type: '🎥', title: p.title, year: p.year || undefined, tmdbId: p.tmdbId || null, poster: p.poster || '', platform: base.platform || '', people: [...(base.people || [])], find: !!base.find, watching: !!base.watching, rewatching: !!base.rewatching, watched: !!base.watched, unreleased: !p.released, completed: false, rating: 0});
+  function swapInLists(oldKey, keys) { LISTS.forEach(L => { const at = L.items.findIndex(id => String(id) === oldKey); if (at >= 0) { const rest = L.items.filter((id, i) => i !== at && !keys.includes(String(id))); const pos = L.items.slice(0, at).filter(id => !keys.includes(String(id))).length; L.items = [...rest.slice(0, pos), ...keys.map(k => /^\d+$/.test(k) ? +k : k), ...rest.slice(pos)]; } }); }
+  async function expand(g, log) {
+    const uni = universeFor(g.name);   // "MCU" → your Marvel Cinematic Universe timeline (same titles the Universes tab adds to your watchlist)
+    if (uni && typeof uvItems === 'function') {
+      try { uvSyncWL([uni]); } catch (e) {}
+      const es = []; uvItems(uni).forEach(it => { const i = uvFind(it); const e = i >= 0 ? DATA[i] : null; if (e && !es.includes(e)) es.push(e); });
+      if (es.length >= 2) {
+        const keys = []; es.forEach(e => { if (e !== g.entry && !keys.includes(key(e))) keys.push(key(e)); });
+        if (g.entry) { const oldKey = key(g.entry), i = DATA.indexOf(g.entry); if (i >= 0) { if (log) log.removed.push({entry: g.entry, index: i}); DATA.splice(i, 1); } swapInLists(oldKey, keys); }
+        return {keys: keys.map(k => /^\d+$/.test(k) ? +k : k), added: []};
+      }
+    }
+    const parts = await membersFor(g.entry, g.name); if (!parts) return null;
+    const base = g.entry || {}, oldKey = g.entry ? key(g.entry) : null, keys = [], added = []; let converted = false;
+    parts.forEach(p => {
+      let e = DATA.find(x => x !== g.entry && ((p.tmdbId && x.tmdbId === p.tmdbId) || (nkn(x.title) === nkn(p.title) && yok(x, p.year))));
+      if (!e && g.entry && p.tmdbId && g.entry.tmdbId === p.tmdbId) { if (log) log.renamed.push({tmdbId: p.tmdbId, before: {title: g.entry.title, year: g.entry.year, poster: g.entry.poster}}); Object.assign(g.entry, {title: p.title, year: p.year || g.entry.year, poster: p.poster || g.entry.poster, fromGroup: true}); e = g.entry; converted = true; }
+      if (!e) { e = mkEntry(p, base); DATA.push(e); added.push(e); }
+      if (!keys.includes(key(e))) keys.push(key(e));
+    });
+    if (g.entry && !converted) { const i = DATA.indexOf(g.entry); if (i >= 0) { if (log) log.removed.push({entry: g.entry, index: i}); DATA.splice(i, 1); } }
+    if (g.entry) swapInLists(oldKey, keys);
+    if (log) added.forEach(e => log.added.push({tmdbId: e.tmdbId, title: e.title}));
+    return {keys: keys.map(k => /^\d+$/.test(k) ? +k : k), added};
+  }
+  let EXPANDING = false;
+  async function expandAll(opt) {
+    opt = opt || {}; if (EXPANDING) return 0;
+    const groups = DATA.filter(isG).map(e => ({entry: e, name: groupName(e.title)})); if (!groups.length) { if (!opt.silent) showToast('No group entries to expand', 'ok'); return 0; }
+    EXPANDING = true; const log = {removed: [], added: [], renamed: [], lists: JSON.stringify(LISTS)}; let done = 0, films = 0;
+    try { for (const g of groups) { const r = await expand(g, log); if (r) { done++; films += r.keys.length; } } } finally { EXPANDING = false; }
+    if (done) { ss('wl_expand_log', log); saveLists(); saveLocal(); render(); renderLists(); updUndo(); showToast(`Replaced ${done} group entr${done > 1 ? 'ies' : 'y'} with ${films} films`, 'ok'); }
+    else if (!opt.silent) showToast(`Couldn't look up ${groups.map(g => g.name).slice(0, 3).join(', ')} — check your connection and try again`, 'err');
+    return done;
+  }
+  function undoExpand() {
+    const log = ls('wl_expand_log', null); if (!log || !confirm('Undo the last group expansion? The group entries come back and the films it added are removed.')) return;
+    const gone = e => log.added.some(a => (a.tmdbId && e.tmdbId === a.tmdbId) || (!a.tmdbId && e.title === a.title));
+    DATA = DATA.filter(e => !gone(e)); log.renamed.forEach(r => { const e = DATA.find(x => x.tmdbId === r.tmdbId); if (e) Object.assign(e, r.before); });
+    log.removed.sort((a, b) => a.index - b.index).forEach(r => DATA.splice(Math.min(r.index, DATA.length), 0, r.entry));
+    LISTS = JSON.parse(log.lists); localStorage.removeItem('wl_expand_log'); saveLists(); saveLocal(); render(); renderLists(); updUndo(); showToast('Group expansion undone', 'ok');
+  }
+
   async function importTxtFiles(files) {
     for (const f of files) {
       buildIdx(); const {name, rows, skipped} = parseTxt(await readText(f), f.name);
       if (!rows.length) { showToast(`"${f.name}" had no titles`, 'err'); continue; }
-      const items = [], miss = [], hits = []; let heads = 0;
-      rows.forEach(r => { const e = findEntry(r); if (e) { const k = e.tmdbId || e.title; if (!items.includes(k)) { items.push(k); hits.push(e); } } else if (r.head) heads++; else miss.push(r); });
-      const created = [];
+      const kt = ls('wl_known_titles', []), seenK = new Set(kt.map(k => nkn(k.title)));   // remember every title seen so group entries can be filled from your lists
+      rows.forEach(r => { if (!r.head && !groupName(r.title, r.yx) && !seenK.has(nkn(r.title))) { seenK.add(nkn(r.title)); kt.push({title: r.title, year: r.year || ''}); } }); ss('wl_known_titles', kt.slice(-5000));
+      const placeholders = DATA.filter(isG).map(e => ({entry: e, name: groupName(e.title)}));
+      const items = [], miss = [], hits = [], created = []; let heads = 0, auto = 0, grp = 0;
+      const keep = t => { if (!items.some(k => String(k) === String(t))) items.push(t); };   // unmatched lines STAY in the list as plain items
+      for (const r of rows) {
+        const e = findEntry(r);
+        if (e) { const k = e.tmdbId || e.title; if (!items.includes(k)) { items.push(k); hits.push(e); } continue; }
+        if (r.head) { heads++; continue; }
+        const gn = groupName(r.title, r.yx);
+        if (gn) { const res = await expand({entry: null, name: gn}, null); if (res) { res.keys.forEach(k => { if (!items.includes(k)) items.push(k); }); res.added.forEach(x => created.push(x.title)); grp++; buildIdx(); continue; } miss.push(r); keep(r.title); continue; }
+        if (placeholders.some(g => belongs(r.title, g.name))) { const ne = newEntry(r.title, r.year); DATA.push(ne); buildIdx(); created.push(ne.title); items.push(ne.title); auto++; continue; }   // a film of a franchise you have a group entry for
+        miss.push(r); keep(r.title);
+      }
       if (miss.length) {
-        const pick = await pickModal('Not in your watchlist', `${miss.length} line(s) from "${escHtml(f.name)}" didn't match anything you already have. <b>Nothing is added unless you tick it</b> — skip notes and headings, tick only real titles to add them as new entries.`, miss.map(r => ({text: r.title, checked: false})), 'Add ticked as new entries');
-        pick.forEach(i => { const r = miss[i]; if (!DATA.some(e => nk(e.title) === nk(r.title))) { DATA.push(newEntry(r.title, r.year)); created.push(r.title); } items.push(r.title); });
+        const pick = await pickModal('Not in your watchlist', `${miss.length} line(s) from "${escHtml(f.name)}" aren't in your watchlist yet. <b>They all stay in the list either way</b> (you can add any later with the ＋ Add button). Tick the ones you also want added to your watchlist now.`, miss.map(r => ({text: r.title, checked: false})), 'Add ticked to watchlist');
+        pick.forEach(i => { const r = miss[i]; if (!DATA.some(e => nk(e.title) === nk(r.title))) { DATA.push(newEntry(r.title, r.year)); created.push(r.title); } });
       }
       let nm = name, n = 2; while (LISTS.some(l => l.name === nm)) nm = `${name} (${n++})`;
       LISTS.push({name: nm, desc: 'Imported from ' + f.name, items}); saveLists(); saveLocal(); render(); renderLists();
       ss('wl_import_log', {list: nm, created}); updUndo();
       if (/watched/i.test(nm) && hits.some(e => !e.watched) && confirm(`"${nm}" looks like a watched list. Also mark its ${hits.filter(e => !e.watched).length} matched entries as Watched?`)) { hits.forEach(e => { e.watched = true; }); saveLocal(); render(); }
-      showToast(`"${nm}": ${items.length} titles (${hits.length} matched${created.length ? `, ${created.length} new` : ''}${skipped + heads ? `; ${skipped + heads} episode/heading lines skipped` : ''})`, 'ok');
+      showToast(`"${nm}": ${items.length} titles (${hits.length} matched${created.length ? `, ${created.length} new` : ''}${grp ? `; ${grp} group line(s) expanded` : ''}${heads ? `; ${heads} heading line(s) skipped` : ''})`, 'ok');
+      await expandAll({silent: true});   // swap any group placeholders for the real films, in your lists too
     }
   }
   function undoImport() {
@@ -8389,19 +8499,20 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
     saveLists(); saveLocal(); render(); renderLists(); showToast(`Deleted ${kill.size} entries`, 'ok');
   }
   const lp = $('page-lists'), bar = document.createElement('div'); bar.className = 'wl-row';
-  bar.innerHTML = '<button class="btn btn-ghost" id="impTxtBtn">📥 Import .txt as list</button><input type="file" id="impTxt" accept=".txt,text/plain" multiple style="display:none"><button class="btn btn-ghost" id="impUndo" style="display:none">↩ Undo last import</button><button class="btn btn-ghost" id="impClean">🧹 Review untyped entries</button><span style="color:var(--muted);font-size:.74rem">one title per line · numbering, emoji, (year) and legend lines are handled · unmatched lines are never added without your OK</span>';
+  bar.innerHTML = '<button class="btn btn-ghost" id="impTxtBtn">📥 Import .txt as list</button><input type="file" id="impTxt" accept=".txt,text/plain" multiple style="display:none"><button class="btn btn-ghost" id="impUndo" style="display:none">↩ Undo last import</button><button class="btn btn-ghost" id="impClean">🧹 Review untyped entries</button><button class="btn btn-ghost" id="impExpand">🧩 Expand group entries</button><button class="btn btn-ghost" id="impUndoGrp" style="display:none">↩ Undo group expansion</button><span style="color:var(--muted);font-size:.74rem">one title per line · numbering, emoji, (year) and legend lines are handled · unmatched lines are never added without your OK</span>';
   lp.insertBefore(bar, lp.firstChild);
-  const updUndo = () => { const l = ls('wl_import_log', null); $('impUndo').style.display = l ? '' : 'none'; if (l) $('impUndo').textContent = `↩ Undo import "${l.list.slice(0, 24)}"`; };
+  const updUndo = () => { $('impUndoGrp').style.display = ls('wl_expand_log', null) ? '' : 'none'; const l = ls('wl_import_log', null); $('impUndo').style.display = l ? '' : 'none'; if (l) $('impUndo').textContent = `↩ Undo import "${l.list.slice(0, 24)}"`; };
   $('impTxtBtn').onclick = () => $('impTxt').click();
   $('impTxt').onchange = e => { importTxtFiles([...e.target.files]); e.target.value = ''; };
-  $('impUndo').onclick = undoImport; $('impClean').onclick = cleanUntyped; updUndo();
+  $('impUndo').onclick = undoImport; $('impClean').onclick = cleanUntyped; $('impExpand').onclick = () => expandAll({}); $('impUndoGrp').onclick = undoExpand; updUndo();
+  setTimeout(() => { fixTitles(); expandAll({silent: true}); }, 2500);   // group entries are placeholders: replace them with the real films on load too
 
   // ---- 3b) Bulk Watched / Watchlist actions in select mode + helpful empty Watched view ----
   const sb = $('selectRefetchBar');
   if (sb) {
     const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'btn btn-ghost'; b.textContent = txt; b.onclick = fn; sb.appendChild(b); };
     const bulk = w => { const ids = [..._selectedIdxs]; if (!ids.length) { showToast('Select some entries first', 'err'); return; } ids.forEach(i => { const e = DATA[i]; if (!e) return; e.watched = w; if (w) { e.watching = false; e.rewatching = false; } }); saveLocal(); render(); showToast(`${ids.length} moved ${w ? 'to Watched' : 'back to Watchlist'}`, 'ok'); };
-    mk('✅ Mark watched', () => bulk(true)); mk('↩ Back to Watchlist', () => bulk(false));
+    mk('✅ Mark watched', () => bulk(true)); mk('🔁 Mark rewatched', () => { const ids = [..._selectedIdxs]; if (!ids.length) { showToast('Select some entries first', 'err'); return; } ids.forEach(i => markRewatched(i, {ask: false, force: true, quiet: true})); showToast(`${ids.length} marked rewatched — open an entry to rate each viewing`, 'ok'); }); mk('↩ Back to Watchlist', () => bulk(false));
   }
 
   // ---- 4) Wheel ----
@@ -8489,7 +8600,104 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
   const _st3 = switchTab; switchTab = function (t) { const r = _st3.apply(this, arguments); if (t === 'wheel') { fillSelects(); chips(); draw(); } return r; };
   // Notes visible under the title in the table
   const _rn = render; render = function () { const r = _rn.apply(this, arguments); document.querySelectorAll('#tableBody tr[data-idx] td.title-cell').forEach(td => { const e = DATA[+td.parentElement.dataset.idx]; if (e && e.notes && !td.querySelector('.wl-note')) td.insertAdjacentHTML('beforeend', '<div class="wl-note">📝 ' + escHtml(e.notes) + '</div>'); }); return r; }; render();
-  window.__wlImport = {parseTxt, findEntry, buildIdx};
+  // ---- 3d) Lists keep EVERYTHING: unmatched lines stay as list items, and group lines in lists expand into the real films ----
+  window.listAddPlaceholder = function (i) {
+    const L = LISTS[_currentListIdx], t = L && L.items[i]; if (typeof t !== 'string' || DATA.some(d => d.title === t)) return;
+    DATA.push(newEntry(t)); buildIdx(); saveLocal(); render(); renderListItems(); showToast(`"${t}" added to your watchlist`, 'ok');
+  };
+  async function expandListGroups(opt) {
+    let n = 0;
+    for (const L of LISTS) for (let i = 0; i < L.items.length; i++) {
+      const id = L.items[i]; if (typeof id !== 'string' || DATA.some(d => d.title === id)) continue;
+      const gn = groupName(id, true); if (!gn) continue;
+      const res = await expand({entry: null, name: gn}, null); if (!res || !res.keys.length) continue;   // can't resolve it? it simply stays in the list
+      const keys = res.keys.filter(k => !L.items.some(m => String(m) === String(k)));
+      L.items.splice(i, 1, ...keys); i += keys.length - 1; n++;
+    }
+    if (n) { buildIdx(); saveLists(); saveLocal(); render(); try { renderLists(); } catch (e) {} showToast(`Expanded ${n} group line${n > 1 ? 's' : ''} in your lists`, 'ok'); }
+    return n;
+  }
+  const _eaL = expandAll; expandAll = async function (opt) { const a = await _eaL(opt); const b = await expandListGroups(opt); return a + b; };
+
+  // ---- 3e) Rewatched + a rating for EVERY viewing ----
+  const vws = e => Array.isArray(e.views) ? e.views : [];
+  const rwn = e => Math.max(0, vws(e).length - 1);
+  const fmtV = v => (v.rating == null || v.rating === '') ? '–' : String(v.rating);
+  function viewRow(v, i) { return `<div class="vw-row"><span class="vw-lab">${i === 0 ? 'Watch' : 'Rewatch #' + i}</span><input type="number" class="vw-rating" min="0" max="10" step="0.5" inputmode="decimal" placeholder="rating" value="${v.rating == null ? '' : v.rating}"><input type="date" class="vw-date" value="${v.date || ''}"><button type="button" class="vw-del" title="Remove this viewing">✕</button></div>`; }
+  function renderViews(arr) { const box = $('editViews'); if (!box) return; box.innerHTML = arr.map(viewRow).join(''); box.querySelectorAll('.vw-del').forEach((b, i) => b.onclick = () => { const cur = readViews(); cur.splice(i, 1); renderViews(cur); }); }
+  function readViews() { return [...document.querySelectorAll('#editViews .vw-row')].map(r => { const t = r.querySelector('.vw-rating').value; return {rating: t === '' ? null : Math.max(0, Math.min(10, parseFloat(t) || 0)), date: r.querySelector('.vw-date').value || ''}; }); }
+  function addViewRow() { const cur = readViews(); cur.push({rating: null, date: ''}); renderViews(cur); const r = document.querySelectorAll('#editViews .vw-rating'); if (r.length) r[r.length - 1].focus(); }
+  function ensureRewatchRows() { const cur = readViews(); if (!cur.length) cur.push({rating: _editRating > 0 ? _editRating : null, date: ''}); while (cur.length < 2) cur.push({rating: null, date: ''}); renderViews(cur); const r = document.querySelectorAll('#editViews .vw-rating'); if (r.length) r[r.length - 1].focus(); }
+  function injectRewatchUI() {
+    if ($('ckRewatched')) return;
+    const cw = $('ckWatched'); if (!cw) return;
+    cw.insertAdjacentHTML('afterend', '<div class="checkbox-item" id="ckRewatched">🔁 Rewatched</div>');
+    const ck = $('ckRewatched');
+    ck.addEventListener('click', () => { const on = ck.classList.toggle('checked'); if (on) { setCheck('ckWatched', true); setCheck('ckWatching', false); setCheck('ckRewatching', false); ensureRewatchRows(); } });
+    ['ckWatching', 'ckRewatching'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', () => { if (el.classList.contains('checked')) setCheck('ckRewatched', false); }); });
+    const anchor = ($('editRatingStars') && $('editRatingStars').closest('.form-group')) || cw.closest('.form-group');
+    anchor.insertAdjacentHTML('afterend', '<div class="form-group" id="editViewsGroup"><label>🔁 Viewings — rate every time you watch</label><div id="editViews"></div><button type="button" class="btn btn-ghost" id="vwAdd" style="margin-top:.4rem">+ Add viewing</button><div style="color:var(--muted);font-size:.7rem;margin-top:.3rem">Row 1 is your first watch; every row after it is a rewatch. The star rating above stays your overall rating.</div></div>');
+    $('vwAdd').onclick = addViewRow;
+  }
+  const _oeR = openEdit; openEdit = function (i) { const r = _oeR.apply(this, arguments); injectRewatchUI(); const e = DATA[i]; setCheck('ckRewatched', !!e.rewatched); renderViews(vws(e).map(v => ({rating: v.rating == null ? null : v.rating, date: v.date || ''}))); return r; };
+  const _seR = saveEdit; saveEdit = function () {
+    const i = +$('editIndex').value, e = DATA[i];
+    if (e && $('ckRewatched')) {
+      const on = isChecked('ckRewatched'); if (on) { setCheck('ckWatched', true); setCheck('ckWatching', false); setCheck('ckRewatching', false); }
+      let v = readViews(); if (on && v.length < 2) { ensureRewatchRows(); v = readViews(); }
+      e.rewatched = on; if (v.length) e.views = v; else delete e.views;
+      if (!(_editRating > 0)) { const last = [...v].reverse().find(x => x.rating != null && x.rating > 0); if (last) _editRating = last.rating; }   // no overall rating yet → use your latest viewing's
+    }
+    return _seR.apply(this, arguments);
+  };
+  window.markRewatched = function (i, o) {
+    o = o || {}; const e = DATA[i]; if (!e) return;
+    if (e.rewatched && !o.force) { e.rewatched = false; saveLocal(); render(); showToast(`"${e.title}" is no longer marked rewatched (its viewings are kept)`, 'ok'); return; }
+    let rating = null;
+    if (o.ask !== false) { const t = prompt(`Rewatched "${e.title}" — what do you rate this viewing? (0–10, blank to skip)`, ''); if (t === null) return; if (t.trim() !== '') { const n = parseFloat(t); if (!isNaN(n)) rating = Math.max(0, Math.min(10, Math.round(n * 2) / 2)); } }
+    e.watched = true; e.watching = false; e.rewatching = false; e.rewatched = true;
+    const v = Array.isArray(e.views) ? e.views : []; if (!v.length) v.push({rating: e.rating > 0 ? e.rating : null, date: ''});
+    v.push({rating, date: new Date().toISOString().slice(0, 10)}); e.views = v;
+    saveLocal(); render(); if (!o.quiet) showToast(`"${e.title}" · rewatched ${rwn(e)}×`, 'ok');
+  };
+  // table: viewing summary, rewatched dot, quick 🔁 button, filter chip
+  const _rwR = render; render = function () {
+    const r = _rwR.apply(this, arguments);
+    document.querySelectorAll('#tableBody tr[data-idx]').forEach(tr => {
+      const idx = +tr.dataset.idx, e = DATA[idx]; if (!e) return;
+      const tc = tr.querySelector('td.title-cell');
+      if (tc && (e.rewatched || rwn(e) > 0) && !tc.querySelector('.wl-rw')) tc.insertAdjacentHTML('beforeend', `<div class="wl-rw" title="Rating of each viewing">🔁 ${rwn(e)}× rewatched · ${vws(e).map(fmtV).join(' → ')}</div>`);
+      const sd = tr.querySelector('.status-dots'); if (sd && e.rewatched) sd.insertAdjacentHTML('afterbegin', '<span class="dot dot-rewatched" title="Rewatched"></span>');
+      const ac = tr.querySelector('.action-cell'); if (ac && !ac.querySelector('.wl-rwbtn')) ac.insertAdjacentHTML('afterbegin', `<button class="icon-btn wl-rwbtn" onclick="markRewatched(${idx})" title="${e.rewatched ? 'Undo rewatched' : 'Mark rewatched (and rate this viewing)'}">🔁</button>`);
+    });
+    return r;
+  };
+  (function () { const cr = $('chip-rewatching'); if (cr && !$('chip-rewatched')) cr.insertAdjacentHTML('afterend', '<button class="chip rewatching" id="chip-rewatched" onclick="toggleStatusFilter(\'rewatched\',this)">🔁 Rewatched</button>'); })();
+  render();
+
+  // Edit sheet: tick "Group placeholder" on any title (like "Scary Movie") so it expands into the real films
+  function injectGroupBox() {
+    if ($('editGroup')) return; const anchor = $('editNotes') ? $('editNotes').closest('.form-group') : ($('editTitle') ? $('editTitle').closest('.form-group') : null); if (!anchor) return;
+    anchor.insertAdjacentHTML('afterend', '<div class="form-group"><label style="display:flex;gap:.5rem;align-items:center;cursor:pointer"><input type="checkbox" id="editGroup"> 🧩 Group placeholder <span style="color:var(--muted);font-size:.72rem" id="editGroupNote">expands into the real movies it stands for</span></label></div>');
+  }
+  const _oeG = openEdit; openEdit = function (i) { const r = _oeG.apply(this, arguments); injectGroupBox(); const e = DATA[i], cb = $('editGroup'); if (cb && e) { const pat = isG(e) && !GNAMES().has(nk(e.title)); cb.checked = isG(e); cb.disabled = pat; $('editGroupNote').textContent = pat ? '(its title contains "Movies", so it always counts)' : 'expands into the real movies it stands for'; } return r; };
+  const _seG = saveEdit; saveEdit = function () {
+    const i = +$('editIndex').value, cb = $('editGroup'), before = DATA[i] ? DATA[i].title : null, r = _seG.apply(this, arguments);
+    if (cb && !cb.disabled && DATA[i] && before != null) { const e = DATA[i]; let names = ls('wl_group_names', []).filter(n => nk(n) !== nk(before) && nk(n) !== nk(e.title)); if (cb.checked && !['Scary Movie'].map(nk).includes(nk(e.title))) names.push(e.title); ss('wl_group_names', names); if (cb.checked) expandAll({silent: true}); }
+    return r;
+  };
+  // Save to File serializes the page, so strip everything the add-ons inject at runtime (they rebuild it on load) — otherwise it would double up
+  window.cleanHtml = function () {
+    const c = document.documentElement.cloneNode(true);
+    ['#wlStore', '#wlSyncBtn', '#wlSyncBox', '#wlNav', '#wlMore', '#wlSheet', '#wlFab', '#wlSeg', '#page-wheel', '#page-wrapped', '#tab-wheel', '#tab-wrapped', '#wlPick', '#updBanner', '.wl-note', '.wl-badge', '.wl-rw', '.wl-rwbtn', '.dot-rewatched', '#chip-rewatched', '#editViewsGroup', '#ckRewatched'].forEach(sel => c.querySelectorAll(sel).forEach(n => n.remove()));
+    c.querySelectorAll('#editNotes,#editGroup').forEach(n => { const g = n.closest('.form-group'); if (g) g.remove(); });
+    const ib = c.querySelector('#impTxtBtn'); if (ib && ib.parentElement) ib.parentElement.remove();
+    c.querySelectorAll('#selectRefetchBar button').forEach(b => { if (/Mark watched|Back to Watchlist/.test(b.textContent)) b.remove(); });
+    c.querySelectorAll('button').forEach(b => { if (/Fill Missing Posters/.test(b.textContent)) b.remove(); });
+    c.querySelectorAll('.wl-addpanel.open').forEach(n => n.classList.remove('open')); c.querySelectorAll('.sel-on').forEach(n => n.classList.remove('sel-on'));
+    return '<!DOCTYPE html>\n' + c.outerHTML;
+  };
+  window.__wlImport = {parseTxt, findEntry, buildIdx, expandAll, groupName, isG};
   window.__wl = {winIdx, getWH: () => WH, setRot: v => rot = v};
 })();
 </script>
@@ -8591,7 +8799,7 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
   nav.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t === 'more') more.classList.add('open'); else { switchTab(b.dataset.t); window.scrollTo(0, 0); } };
   more.onclick = e => { const b = e.target.closest('button'); if (e.target === more) more.classList.remove('open'); if (!b) return; more.classList.remove('open'); if (b.dataset.t) { switchTab(b.dataset.t); window.scrollTo(0, 0); } else if (b.dataset.x) new Function(b.dataset.x)(); };
   const _s = switchTab; switchTab = function () { const r = _s.apply(this, arguments); sync(); return r; }; sync();
-  const badge = e => e.watching ? '⭐' : e.rewatching ? '🟩' : e.watched ? '✅' : e.find ? '🔍' : e.unreleased ? '🔜' : '';
+  const badge = e => e.watching ? '⭐' : e.rewatching ? '🟩' : e.rewatched ? ('🔁' + ((e.views || []).length > 2 ? '×' + ((e.views || []).length - 1) : '')) : e.watched ? '✅' : e.find ? '🔍' : e.unreleased ? '🔜' : '';
   const _rb = render; render = function () { const r = _rb.apply(this, arguments); document.querySelectorAll('#tableBody tr[data-idx]').forEach(tr => { const b = badge(DATA[+tr.dataset.idx] || {}); if (b) tr.insertAdjacentHTML('beforeend', `<span class="wl-badge">${b}</span>`); tr.classList.toggle('sel-on', typeof _selectedIdxs !== 'undefined' && _selectedIdxs.has(+tr.dataset.idx)); }); return r; }; render();
   // tap = edit (or toggle selection), long-press = quick actions
   const body = $('tableBody'); let timer = null, fired = false, sx = 0, sy = 0;
@@ -8612,16 +8820,312 @@ function renderUniverses(){const box=document.getElementById('page-universes');i
       <button data-a="edit">✏️ Edit details</button>
       <button data-a="watching">${e.watching ? '⏹ Stop watching' : '⭐ Mark Watching'}</button>
       <button data-a="watched">${e.watched ? '↩️ Move back to Watchlist' : '✅ Mark Watched'}</button>
+      <button data-a="rewatched">${e.rewatched ? '↩️ Undo rewatched' : '🔁 Mark rewatched (rate this viewing)'}</button>
       <button data-a="refetch">🔄 Refresh metadata</button>
       <button class="danger" data-a="delete">🗑 Delete</button></div>`;
     sheet.classList.add('open');
     sheet.onclick = ev => {
       const b = ev.target.closest('button'); if (ev.target === sheet) { sheet.classList.remove('open'); return; } if (!b) return;
       sheet.classList.remove('open'); const a = b.dataset.a;
-      if (a === 'edit') openEdit(idx); else if (a === 'refetch') refetchEntry(idx); else if (a === 'delete') deleteEntry(idx);
+      if (a === 'edit') openEdit(idx); else if (a === 'refetch') refetchEntry(idx); else if (a === 'delete') deleteEntry(idx); else if (a === 'rewatched') markRewatched(idx);
       else { if (a === 'watching') e.watching = !e.watching; else { e.watched = !e.watched; if (e.watched) { e.watching = false; e.rewatching = false; } } saveLocal(); render(); showToast(`"${e.title}" updated`, 'ok'); }
     };
   }
+})();
+</script>
+<script>window.WL_SYNC_DEFAULT = {owner: 'Overryde113', repo: 'Watchlist', branch: 'watchlist-data', path: 'watchlist-metadata.json'};</script>
+<script>
+/* ===== Persistence: your metadata survives app updates, storage purges and new devices =====
+   1) every save is VERIFIED (no more silent failures) and mirrored to IndexedDB (bigger + sturdier than localStorage)
+   2) the browser is asked to mark this site's storage as persistent (so it isn't evicted)
+   3) if localStorage is ever empty but the IndexedDB backup isn't, your data is restored from it
+   4) an optional watchlist-metadata.json next to this page is merged in automatically whenever it changes
+      → keep the app small, update the data file separately, and every browser/device picks it up */
+(function () {
+  const $ = id => document.getElementById(id);
+  const wasEmpty = localStorage.getItem('wl_data_v3') === null;   // fresh or purged browser — captured before anything can save
+  let ready = false, lsFail = false, idbFail = false, persisted = null, tmr = null, pending = {}, restoredFlag = false;
+  const DB = 'wl_store', ST = 'kv';
+  const open = () => new Promise((res, rej) => { try { if (!window.indexedDB) return rej(new Error('no idb')); const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+  const idbGet = async k => { const db = await open(); return new Promise((res, rej) => { const q = db.transaction(ST).objectStore(ST).get(k); q.onsuccess = () => { res(q.result); db.close(); }; q.onerror = () => { rej(q.error); db.close(); }; }); };
+  const idbSet = async (k, v) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction(ST, 'readwrite'); t.objectStore(ST).put(v, k); t.oncomplete = () => { res(); db.close(); }; t.onerror = () => { rej(t.error); db.close(); }; }); };
+  async function flush() { const p = pending; pending = {}; try { for (const k in p) await idbSet(k, p[k]); idbFail = false; } catch (e) { idbFail = true; } status(); }
+  const mirror = (k, v) => { pending[k] = v; if (!ready) return; clearTimeout(tmr); tmr = setTimeout(flush, 300); };
+
+  // status line under the list
+  const bar = document.createElement('div'); bar.id = 'wlStore'; bar.style.cssText = 'font-size:.68rem;color:var(--muted);text-align:center;padding:.4rem 0 1.2rem';
+  const pg = $('pagination'); if (pg) pg.after(bar);
+  function status() {
+    bar.textContent = `💾 ${DATA.length.toLocaleString()} entries · ${lsFail ? '⚠ browser storage failed' : 'saved'}${idbFail ? ' · ⚠ backup unavailable' : ' + backup'}${persisted === true ? ' · persistent ✓' : persisted === false ? ' · persistence not granted' : ''}${window.__wlSyncText ? ' · ' + window.__wlSyncText() : ''}`;
+    bar.style.color = (lsFail || idbFail) ? '#ff6b6b' : '';
+  }
+
+  // verified saves
+  const _sl = saveLocal;
+  saveLocal = function () {
+    _sl.apply(this, arguments); let s; try { s = JSON.stringify(DATA); } catch (e) { return; }
+    let ok = false; try { ok = localStorage.getItem('wl_data_v3') === s; } catch (e) {}
+    if (!ok && !lsFail) showToast('⚠ Browser storage is full or blocked — your changes are backed up to IndexedDB; use Download Data to be safe', 'err');
+    lsFail = !ok; mirror('data', s); status();
+  };
+  const _sv = saveLists; saveLists = function () { _sv.apply(this, arguments); try { mirror('lists', JSON.stringify(LISTS)); } catch (e) {} };
+
+  // ---- optional external metadata file (watchlist-metadata.json beside this page) ----
+  const nk = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const META = ['poster', 'genres', 'mpaa', 'runtime', 'year', 'overview', 'releaseDate', 'endDate', 'seasons', 'episodes', 'simklId', 'franchise'];
+  const empty = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+  function mergeMeta(p, fileWinsAll) {
+    const taken = new Set(), idx = new Map(), byId = new Map(), byT = new Map();
+    DATA.forEach((e, i) => { const t = nk(e.title); idx.set(`${e.type}|${e.tmdbId}|${t}`, [...(idx.get(`${e.type}|${e.tmdbId}|${t}`) || []), i]); if (e.tmdbId) byId.set(e.tmdbId, [...(byId.get(e.tmdbId) || []), i]); byT.set(t, [...(byT.get(t) || []), i]); });
+    const pick = (arr, ok) => (arr || []).find(i => !taken.has(i) && ok(DATA[i]));
+    const yok = (a, b) => !(a.year && b.year && Math.abs(+a.year - +b.year) > 1);
+    let added = 0, updated = 0; const fresh = [];
+    p.data.forEach(x => {
+      const t = nk(x.title); let i = x.tmdbId ? pick(idx.get(`${x.type}|${x.tmdbId}|${t}`), () => true) : undefined;
+      if (i == null && x.tmdbId) i = pick(byId.get(x.tmdbId), e => nk(e.title) === t) ?? pick(byId.get(x.tmdbId), e => e.type === x.type) ?? pick(byId.get(x.tmdbId), () => true);
+      if (i == null) i = pick(byT.get(t), e => yok(e, x));
+      if (i == null) { fresh.push(JSON.parse(JSON.stringify(x))); added++; return; }
+      taken.add(i); const e = DATA[i]; let ch = false;
+      Object.keys(x).forEach(k => {
+        if (k === 'title' || k === 'type') { if (fileWinsAll || e[k] == null || e[k] === '?') { if (e[k] !== x[k]) { e[k] = x[k]; ch = true; } } return; }
+        if (META.includes(k) || k === 'tmdbId') { if (!empty(x[k]) && JSON.stringify(e[k]) !== JSON.stringify(x[k]) && (fileWinsAll || empty(e[k]) || k !== 'tmdbId')) { e[k] = x[k]; ch = true; } return; }
+        if (fileWinsAll || empty(e[k]) && typeof e[k] !== 'boolean' && !empty(x[k])) { if (JSON.stringify(e[k]) !== JSON.stringify(x[k])) { e[k] = x[k]; ch = true; } }   // your own state wins unless this browser is fresh
+      });
+      if (ch) updated++;
+    });
+    DATA.push(...fresh);
+    let listsAdded = 0;
+    (p.lists || []).forEach(L => { const mine = LISTS.find(l => l.name === L.name); if (!mine) { LISTS.push(JSON.parse(JSON.stringify(L))); listsAdded++; }
+      else if (L.rebuilt && mine.rebuilt !== L.rebuilt) { const keepNum = (mine.items || []).filter(k => typeof k === 'number' || /^\d+$/.test(String(k))), merged = [...(L.items || [])]; keepNum.forEach(k => { if (!merged.some(m => String(m) === String(k))) merged.push(k); }); mine.items = merged; mine.rebuilt = L.rebuilt; listsAdded++; }   // a rebuilt list replaces the old copy once (old text-only fragments dropped, your TMDB-id items kept)
+      else { (L.items || []).forEach(k => { if (!mine.items.some(m => String(m) === String(k))) mine.items.push(k); }); } });
+    return {added, updated, listsAdded};
+  }
+  async function applyMetaFile() {
+    if (location.protocol === 'file:') return;   // browsers can't fetch from disk; use Load Data there
+    let r; try { r = await fetch('watchlist-metadata.json', {cache: 'no-cache'}); } catch (e) { return; }
+    if (!r || !r.ok) return;
+    const h = r.headers.get('etag') || r.headers.get('last-modified') || r.headers.get('content-length') || '', prev = localStorage.getItem('wl_meta_stamp');
+    if (h && prev && prev.split('|')[0] === h) return;   // unchanged since the last time it was applied
+    let p; try { p = await r.json(); } catch (e) { return; } if (!p || !Array.isArray(p.data)) return;
+    const stamp = (h || '') + '|' + (p.exportedAt || '') + '|' + p.data.length;
+    if (prev === stamp) return;
+    const res = mergeMeta(p, wasEmpty || !prev && DATA.length <= 1600 && wasEmpty);
+    try { localStorage.setItem('wl_meta_stamp', stamp); } catch (e) {} mirror('stamp', stamp);
+    saveLocal(); saveLists(); render(); try { renderLists(); } catch (e) {}
+    showToast(`Metadata loaded from watchlist-metadata.json: ${res.added} new, ${res.updated} updated${res.listsAdded ? `, ${res.listsAdded} list${res.listsAdded > 1 ? 's' : ''}` : ''}`, 'ok');
+  }
+
+  // ---- startup: persistence request, restore from backup if needed, then the metadata file ----
+  const initP = (async () => {
+    try { if (navigator.storage && navigator.storage.persist) persisted = await navigator.storage.persist(); } catch (e) {}
+    let d = null, l = null, st = null;
+    try { d = await idbGet('data'); l = await idbGet('lists'); st = await idbGet('stamp'); } catch (e) { idbFail = true; }
+    if (wasEmpty && d) {
+      try {
+        const arr = JSON.parse(d);
+        if (Array.isArray(arr) && arr.length) {
+          DATA = arr; if (l) { const ls = JSON.parse(l); if (Array.isArray(ls)) LISTS = ls; }
+          if (st) { try { localStorage.setItem('wl_meta_stamp', st); } catch (e) {} }
+          saveLocal(); saveLists(); render(); try { renderLists(); } catch (e) {}
+          restoredFlag = true; showToast(`Restored ${arr.length.toLocaleString()} entries from your backup`, 'ok');
+        }
+      } catch (e) {}
+    }
+    await applyMetaFile();
+    ready = true; mirror('data', JSON.stringify(DATA)); mirror('lists', JSON.stringify(LISTS)); flush(); status();
+  })();
+  window.__wlPersist = {flush, status, applyMetaFile, idbGet, idbSet, wasEmpty, ready: initP, get restored() { return restoredFlag; }};
+})();
+</script>
+<script>
+/* ===== ☁ Sync: your data lives in its own file on a separate GitHub branch — outside the app, so it survives every deploy =====
+   • every change is saved automatically (debounced) → no exporting needed; the app file never grows
+   • any browser/device with no saved data restores itself from that file (read needs no token)
+   • writing needs a one-time GitHub token (fine-grained, this repo only, Contents: read & write)
+   • last-edit-wins per entry, deletions propagate, and every sync is a commit you can roll back in GitHub */
+(function () {
+  const $ = id => document.getElementById(id);
+  const DEF = window.WL_SYNC_DEFAULT || {};   // non-secret defaults (repo names only — never a token)
+  const nk = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const empty = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+  const jget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const K = {cfg: 'wl_sync_cfg', dirty: 'wl_sync_dirty', tomb: 'wl_sync_tomb', ltomb: 'wl_sync_ltomb'};
+  let cfg = jget(K.cfg, {}), tomb = jget(K.tomb, {}), ltomb = jget(K.ltomb, {});
+  let sig = null, lsig = null, timer = null, busy = false, lastErr = '', lastRun = 0, state = '';
+  const T = {debounce: 20000, minGap: 60000};
+  const META = ['poster', 'genres', 'mpaa', 'runtime', 'year', 'overview', 'releaseDate', 'endDate', 'seasons', 'episodes', 'simklId', 'franchise'];
+  const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const P = () => window.__wlPersist || {};
+
+  // ---------- config ----------
+  function detect() { const m = location.hostname.match(/^([^.]+)\.github\.io$/); if (!m) return {}; const seg = location.pathname.split('/').filter(Boolean)[0]; return {owner: m[1], repo: seg && !/\.html?$/i.test(seg) ? seg : m[1] + '.github.io'}; }
+  const conf = () => { const d = detect(); return {owner: cfg.owner || DEF.owner || d.owner || '', repo: cfg.repo || DEF.repo || d.repo || '', branch: cfg.branch || DEF.branch || 'watchlist-data', path: cfg.path || DEF.path || 'watchlist-metadata.json', token: cfg.token || ''}; };
+  const saveCfg = () => { jset(K.cfg, cfg); try { P().idbSet && P().idbSet('sync', JSON.stringify(cfg)); } catch (e) {} };
+
+  // ---------- change tracking: every entry gets an id and a last-edited time ----------
+  const sg = e => { const {_u, ...r} = e; return JSON.stringify(r); };
+  function stamp() {
+    const now = Date.now(), first = !sig; if (first) sig = new Map(); const seen = new Set(); let changed = false;
+    DATA.forEach(e => { if (!e._id) e._id = rid(); seen.add(e._id); const s = sg(e), prev = sig.get(e._id);
+      if (prev === undefined) { if (e._u == null) e._u = first ? 1 : now; if (!first) changed = true; } else if (prev !== s) { e._u = now; changed = true; }
+      sig.set(e._id, s); });
+    if (!first) for (const id of [...sig.keys()]) if (!seen.has(id)) { sig.delete(id); tomb[id] = now; changed = true; }
+    return changed;
+  }
+  function lstamp() {
+    const now = Date.now(), first = !lsig; if (first) lsig = new Map(); const seen = new Set(); let changed = false;
+    LISTS.forEach(L => { seen.add(L.name); const {_u, ...r} = L, s = JSON.stringify(r), prev = lsig.get(L.name);
+      if (prev === undefined) { if (L._u == null) L._u = first ? 1 : now; if (!first) changed = true; } else if (prev !== s) { L._u = now; changed = true; }
+      lsig.set(L.name, s); });
+    if (!first) for (const n of [...lsig.keys()]) if (!seen.has(n)) { lsig.delete(n); ltomb[n] = now; changed = true; }
+    return changed;
+  }
+  function rebaseline() { sig = null; lsig = null; stamp(); lstamp(); }
+  const isDirty = () => localStorage.getItem(K.dirty) === '1';
+  function markDirty() { try { localStorage.setItem(K.dirty, '1'); } catch (e) {} status(); schedule(); }
+  const _sl = saveLocal; saveLocal = function () { const c = stamp(); const r = _sl.apply(this, arguments); if (c) { jset(K.tomb, tomb); markDirty(); } return r; };
+  const _sv = saveLists; saveLists = function () { const c = lstamp(); const r = _sv.apply(this, arguments); if (c) { jset(K.ltomb, ltomb); markDirty(); } return r; };
+
+  // ---------- GitHub ----------
+  const api = (c, path, opt = {}) => fetch('https://api.github.com' + path, {...opt, headers: {Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(c.token ? {Authorization: 'Bearer ' + c.token} : {}), ...(opt.headers || {})}});
+  const b64 = s => { const b = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
+  const enc = s => s.split('/').map(encodeURIComponent).join('/');
+  async function ghRead(c) {
+    if (c.token) {
+      const dir = c.path.includes('/') ? c.path.slice(0, c.path.lastIndexOf('/')) : '';
+      const r = await api(c, `/repos/${c.owner}/${c.repo}/contents/${enc(dir)}?ref=${encodeURIComponent(c.branch)}`);
+      if (r.status === 404) return null; if (r.status === 401 || r.status === 403) throw new Error('GitHub rejected the token (' + r.status + ')'); if (!r.ok) throw new Error('GitHub ' + r.status);
+      const f = (await r.json()).find(x => x.path === c.path); if (!f) return null;
+      const rr = await api(c, `/repos/${c.owner}/${c.repo}/contents/${enc(c.path)}?ref=${encodeURIComponent(c.branch)}`, {headers: {Accept: 'application/vnd.github.raw+json'}});
+      if (!rr.ok) throw new Error('GitHub ' + rr.status); return {sha: f.sha, json: await rr.json()};
+    }
+    const r = await fetch(`https://raw.githubusercontent.com/${c.owner}/${c.repo}/${encodeURIComponent(c.branch)}/${enc(c.path)}?cb=${Date.now()}`);   // public repo: no token needed to READ
+    if (r.status === 404) return null; if (!r.ok) throw new Error('GitHub ' + r.status); const json = await r.json(); return {sha: 'raw:' + (json.exportedAt || ''), json};
+  }
+  async function ensureBranch(c) {
+    const b = await api(c, `/repos/${c.owner}/${c.repo}/branches/${encodeURIComponent(c.branch)}`); if (b.ok) return; if (b.status !== 404) throw new Error('GitHub ' + b.status);
+    const repo = await api(c, `/repos/${c.owner}/${c.repo}`); if (!repo.ok) throw new Error('GitHub ' + repo.status + ' (check the repo name / token access)');
+    const def = (await repo.json()).default_branch, ref = await api(c, `/repos/${c.owner}/${c.repo}/git/ref/heads/${encodeURIComponent(def)}`); if (!ref.ok) throw new Error('GitHub ' + ref.status);
+    const sha = (await ref.json()).object.sha, mk = await api(c, `/repos/${c.owner}/${c.repo}/git/refs`, {method: 'POST', body: JSON.stringify({ref: 'refs/heads/' + c.branch, sha})}); if (!mk.ok) throw new Error('Could not create branch "' + c.branch + '" (' + mk.status + ')');
+  }
+  async function ghWrite(c, sha, payload) {
+    await ensureBranch(c);
+    const body = {message: 'Watchlist sync ' + new Date().toISOString(), content: b64(JSON.stringify(payload)), branch: c.branch}; if (sha && !String(sha).startsWith('raw:')) body.sha = sha;
+    const r = await api(c, `/repos/${c.owner}/${c.repo}/contents/${enc(c.path)}`, {method: 'PUT', body: JSON.stringify(body)});
+    if (r.status === 409 || r.status === 422) { const e = new Error('conflict'); e.conflict = true; throw e; }
+    if (r.status === 401 || r.status === 403) throw new Error('GitHub rejected the token (' + r.status + ') — it needs Contents: read & write on this repo'); if (!r.ok) throw new Error('GitHub ' + r.status);
+    return (await r.json()).content.sha;
+  }
+  const payload = () => { const now = Date.now(), gc = o => Object.fromEntries(Object.entries(o).filter(([, t]) => now - t < 90 * 864e5)); tomb = gc(tomb); ltomb = gc(ltomb);
+    return {exportedAt: new Date().toISOString(), appVersion: (document.querySelector('.logo span:last-child') || {}).textContent || null, entryCount: DATA.length, data: DATA, lists: LISTS, tombstones: tomb, listTombstones: ltomb, syncVersion: 2}; };
+
+  // ---------- merge: last edit wins per entry; deletions propagate; richer metadata is never lost ----------
+  function mergeRemote(R) {
+    let changed = false; const byId = new Map(DATA.map(e => [e._id, e])), rIds = new Set((R.data || []).map(r => r._id).filter(Boolean));
+    Object.entries(R.tombstones || {}).forEach(([id, ts]) => { const e = byId.get(id); if (e && (e._u || 0) < ts) { DATA.splice(DATA.indexOf(e), 1); byId.delete(id); changed = true; } if (!tomb[id] || tomb[id] < ts) tomb[id] = ts; });
+    const triple = e => `${e.type}|${e.tmdbId || ''}|${nk(e.title)}`, idx = new Map(); DATA.forEach(e => { const k = triple(e); idx.set(k, [...(idx.get(k) || []), e]); });
+    const used = new Set(), fresh = [];
+    (R.data || []).forEach(r => {
+      if (!r._id) r._id = rid(); if (tomb[r._id] && tomb[r._id] >= (r._u || 0)) return;
+      let e = byId.get(r._id);
+      if (!e) { e = (idx.get(triple(r)) || []).find(x => !used.has(x) && !rIds.has(x._id)); if (e) { e._id = r._id; } }   // same entry, ids assigned independently → converge on the remote id
+      if (!e) { fresh.push(JSON.parse(JSON.stringify(r))); changed = true; return; }
+      used.add(e); const ru = r._u || 0, lu = e._u || 0;
+      if (ru > lu) { const old = {...e}; Object.keys(e).forEach(k => delete e[k]); Object.assign(e, r); META.forEach(k => { if (empty(e[k]) && !empty(old[k])) e[k] = old[k]; }); changed = true; }
+      else META.forEach(k => { if (empty(e[k]) && !empty(r[k])) { e[k] = r[k]; changed = true; } });
+    });
+    DATA.push(...fresh);
+    Object.entries(R.listTombstones || {}).forEach(([n, ts]) => { const i = LISTS.findIndex(l => l.name === n); if (i >= 0 && (LISTS[i]._u || 0) < ts) { LISTS.splice(i, 1); changed = true; } if (!ltomb[n] || ltomb[n] < ts) ltomb[n] = ts; });
+    (R.lists || []).forEach(L => { if (ltomb[L.name] && ltomb[L.name] >= (L._u || 0)) return; const i = LISTS.findIndex(l => l.name === L.name);
+      if (i < 0) { LISTS.push(JSON.parse(JSON.stringify(L))); changed = true; } else if ((L._u || 0) > (LISTS[i]._u || 0)) { LISTS[i] = JSON.parse(JSON.stringify(L)); changed = true; } });
+    return changed;
+  }
+  function afterMerge() { sig = null; lsig = null; stamp(); lstamp(); try { _sl.call(window); _sv.call(window); } catch (e) {} jset(K.tomb, tomb); jset(K.ltomb, ltomb); render(); try { renderLists(); } catch (e) {} }
+  function replaceWithRemote(R) { DATA = R.data || []; LISTS = R.lists || []; tomb = R.tombstones || {}; ltomb = R.listTombstones || {}; afterMerge(); }
+
+  // ---------- the sync itself ----------
+  async function syncNow(manual) {
+    const c = conf(); if (!c.owner || !c.repo) return; if (busy) return; busy = true; state = 'syncing…'; status(); const fresh = P().wasEmpty && !P().restored && !cfg.everSynced;
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const remote = await ghRead(c); let pull = false;
+        if (remote && remote.sha !== cfg.lastSha) {
+          if (fresh && !isDirty() && attempt === 0) { replaceWithRemote(remote.json); showToast(`Restored ${DATA.length.toLocaleString()} entries and ${LISTS.length} lists from GitHub`, 'ok'); }
+          else { pull = mergeRemote(remote.json); if (pull) { afterMerge(); } }
+        }
+        if (!c.token) { if (remote) cfg.lastSha = remote.sha; saveCfg(); state = c.token ? '' : 'read-only'; break; }
+        if (!isDirty() && !pull && remote) { cfg.lastSha = remote.sha; cfg.everSynced = true; saveCfg(); state = ''; break; }
+        try { const sha = await ghWrite(c, remote && remote.sha, payload()); cfg.lastSha = sha; cfg.everSynced = true; cfg.lastSyncAt = Date.now(); saveCfg(); try { localStorage.removeItem(K.dirty); } catch (e) {} lastErr = ''; state = ''; if (manual) showToast('☁ Synced to GitHub', 'ok'); break; }
+        catch (e) { if (e.conflict && attempt < 2) { cfg.lastSha = null; continue; } throw e; }
+      }
+      lastErr = '';
+    } catch (e) { lastErr = String(e.message || e); state = ''; if (manual) showToast('☁ Sync failed: ' + lastErr, 'err'); setTimeout(schedule, 120000); }
+    finally { busy = false; lastRun = Date.now(); status(); }
+  }
+  function schedule() { if (!conf().token) return; clearTimeout(timer); timer = setTimeout(() => syncNow(false), Math.max(T.debounce, T.minGap - (Date.now() - lastRun))); }
+
+  // ---------- status + settings window ----------
+  const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + 'm ago' : Math.round(s / 3600) + 'h ago'; };
+  window.__wlSyncText = () => { const c = conf(); if (lastErr) return '⚠ sync: ' + lastErr.slice(0, 60); if (state) return '☁ ' + state; if (!c.token) return '☁ read-only (tap ☁ Sync to connect)'; if (isDirty()) return '☁ changes waiting'; return cfg.lastSyncAt ? '☁ synced ' + ago(cfg.lastSyncAt) : '☁ connected'; };
+  function status() { try { P().status && P().status(); } catch (e) {} }
+  window.wlSyncOpen = function () {
+    const c = conf(), o = document.createElement('div'); o.id = 'wlSyncBox'; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99997;display:flex;align-items:center;justify-content:center;padding:1rem';
+    const inp = 'width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:.55rem .7rem;font:inherit;font-size:.85rem;margin:.2rem 0 .6rem';
+    o.innerHTML = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.1rem;width:min(520px,100%);max-height:90vh;overflow:auto"><b style="font-size:1.05rem">☁ Sync — keep your data safe across deploys</b>
+      <div style="color:var(--muted);font-size:.76rem;margin:.4rem 0 .8rem;line-height:1.5">Your data is saved to <code>${escHtml(c.path)}</code> on the <code>${escHtml(c.branch)}</code> branch of <code>${escHtml(c.owner)}/${escHtml(c.repo)}</code> — separate from the app, so deploying a new version never resets it and the app stays small. Reading needs nothing; <b>saving needs a GitHub token</b> (one time):<br>GitHub → Settings → Developer settings → Fine-grained tokens → <i>Generate new token</i> → Repository access: <b>only ${escHtml(c.repo || 'your repo')}</b> → Permissions: <b>Contents: Read and write</b>. Paste it below. It stays in this browser only.</div>
+      <label style="font-size:.7rem;color:var(--muted)">GitHub token</label><input id="wsToken" type="password" placeholder="github_pat_…" value="${escHtml(c.token)}" style="${inp}">
+      <label style="font-size:.7rem;color:var(--muted)">Repository (owner/name)</label><input id="wsRepo" value="${escHtml(c.owner + '/' + c.repo)}" style="${inp}">
+      <label style="font-size:.7rem;color:var(--muted)">Branch for the data file</label><input id="wsBranch" value="${escHtml(c.branch)}" style="${inp}">
+      <div id="wsStat" style="font-size:.78rem;margin:.2rem 0 .8rem;color:var(--muted)">${escHtml(window.__wlSyncText())}</div>
+      <div class="wl-row" style="justify-content:flex-end"><button class="btn btn-ghost" id="wsOff" ${c.token ? '' : 'style="display:none"'}>Disconnect</button><button class="btn btn-ghost" id="wsClose">Close</button><button class="btn" id="wsGo">${c.token ? 'Save & sync now' : 'Connect & sync'}</button></div></div>`;
+    document.body.appendChild(o);
+    o.onclick = e => { if (e.target === o) o.remove(); }; $('wsClose').onclick = () => o.remove();
+    $('wsOff').onclick = () => { delete cfg.token; saveCfg(); o.remove(); status(); showToast('Disconnected — your data stays here; saving to GitHub is paused', 'ok'); };
+    $('wsGo').onclick = async () => {
+      const t = $('wsToken').value.trim(), [ow, rp] = $('wsRepo').value.trim().split('/'), br = $('wsBranch').value.trim() || 'watchlist-data';
+      if (!t || !ow || !rp) { $('wsStat').textContent = 'Fill in the token and owner/repo first.'; return; }
+      const firstTime = !cfg.token && !cfg.everSynced; cfg = {...cfg, token: t, owner: ow, repo: rp, branch: br}; saveCfg(); $('wsStat').textContent = 'Checking GitHub…';
+      try {
+        const remote = await ghRead(conf());
+        if (remote && firstTime && DATA.length) {
+          const keep = confirm(`GitHub already has a saved copy (${(remote.json.entryCount || (remote.json.data || []).length)} entries, saved ${remote.json.exportedAt ? new Date(remote.json.exportedAt).toLocaleString() : 'earlier'}).\n\nOK = keep THIS device's data and merge (this device wins conflicts)\nCancel = replace this device's data with GitHub's copy`);
+          if (keep) { const now = Date.now(); DATA.forEach(e => { e._u = now; }); LISTS.forEach(l => { l._u = now; }); localStorage.setItem(K.dirty, '1'); } else { replaceWithRemote(remote.json); cfg.lastSha = remote.sha; cfg.everSynced = true; saveCfg(); }
+        } else if (!remote) localStorage.setItem(K.dirty, '1');
+        o.remove(); await syncNow(true);
+      } catch (e) { $('wsStat').textContent = '⚠ ' + (e.message || e); }
+    };
+  };
+  (function addButtons() {
+    const dl = document.querySelector('[onclick="exportChangesJson()"]'); if (dl && !$('wlSyncBtn')) dl.insertAdjacentHTML('beforebegin', '<button class="btn btn-ghost" id="wlSyncBtn" onclick="wlSyncOpen()" title="Keep your data safe across deploys">☁ Sync</button>');
+    const more = document.querySelector('#wlMore .wl-sheet-box'); if (more && !more.querySelector('[data-x="wlSyncOpen()"]')) more.insertAdjacentHTML('beforeend', '<button data-x="wlSyncOpen()">☁ Sync (keep data across deploys)</button>');
+  })();
+
+  // Download Data also saves to GitHub right away; Load Data counts as "latest" and is pushed
+  exportChangesJson = function () {   // same file as before (dated name), now complete: ids, edit times and deletions, so it works as the metadata file too
+    stamp(); lstamp(); const pl = payload(), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(pl)], {type: 'application/json'})); a.download = `watchlist-data-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    showToast(`Downloaded ${DATA.length} entries + ${LISTS.length} list${LISTS.length === 1 ? '' : 's'}${conf().token ? ' — also saving to GitHub now' : ''}`, 'ok');
+    if (conf().token) { try { localStorage.setItem(K.dirty, '1'); } catch (e) {} syncNow(true); }
+  };
+  const _im = importChangesJson; importChangesJson = function (ev) {
+    const f = ev && ev.target && ev.target.files && ev.target.files[0]; const r = _im.apply(this, arguments);
+    if (f && f.text) f.text().then(t => { try { const j = JSON.parse(t); Object.assign(tomb, j.tombstones || {}); Object.assign(ltomb, j.listTombstones || {}); } catch (e) {} });
+    if (f) setTimeout(() => { try { const now = Date.now(); DATA.forEach(e => { e._u = now; }); LISTS.forEach(l => { l._u = now; }); sig = null; lsig = null; stamp(); lstamp(); localStorage.setItem(K.dirty, '1'); jset(K.tomb, tomb); saveLocal(); saveLists(); markDirty(); } catch (e) {} }, 1500);
+    return r;
+  };
+
+  // ---------- startup ----------
+  (async () => {
+    if (!cfg.token) { try { const s = P().idbGet && await P().idbGet('sync'); if (s) { const c = JSON.parse(s); if (c && c.token) { cfg = {...c, ...cfg}; jset(K.cfg, cfg); } } } catch (e) {} }   // token survives a localStorage purge
+    try { await (P().ready || Promise.resolve()); } catch (e) {}
+    rebaseline(); status();
+    if (conf().owner && conf().repo) syncNow(false);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastRun > 90000) syncNow(false); });
+    window.addEventListener('online', () => syncNow(false));
+    if (conf().token && isDirty()) schedule();
+  })();
+  window.__wlSync = {T, syncNow, conf, cfg: () => cfg, tomb: () => tomb, isDirty, stamp, mergeRemote, state: () => ({lastErr, state, busy})};
 })();
 </script>
 </body></html>
